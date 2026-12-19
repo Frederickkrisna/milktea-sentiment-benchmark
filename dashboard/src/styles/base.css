@@ -108,6 +108,10 @@ button:disabled {
   font-feature-settings: 'zero' 1;
 }
 
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
 .eyebrow {
   font-size: var(--text-xs);
   font-weight: 500;
