@@ -1,0 +1,60 @@
+.benchmark {
+  display: grid;
+  gap: var(--space-6);
+  padding-top: var(--space-10);
+  /* Divider aligned to the content column, not the padded box. */
+  background: linear-gradient(var(--line), var(--line)) top center / calc(100% - 2 * var(--page-gutter)) 1px no-repeat;
+}
+
+.benchmark__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.benchmark h2 {
+  font-size: var(--text-xl);
+}
+
+.benchmark__cohort {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--ink-2);
+}
+
+.benchmark__cohort.is-error {
+  color: var(--state-negative);
+}
+
+.benchmark__cohort svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* Loading placeholder: a quiet pulse in opacity only. */
+.benchmark__skeleton {
+  height: 560px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  animation: pulse 1.4s var(--ease-in-out) infinite alternate;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .benchmark__skeleton {
+    animation: none;
+  }
+}

@@ -1,0 +1,87 @@
+.info-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(720px, calc(100vh - 48px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+  overflow: auto;
+  overscroll-behavior: contain;
+
+  /* Enter: from 0.96 and transparent, never from scale(0). */
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+@starting-style {
+  .info-dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Exit is quicker than enter so dismissing never feels sluggish. */
+.info-dialog[data-closing] {
+  opacity: 0;
+  transform: scale(0.97);
+  transition-duration: 150ms;
+}
+
+.info-dialog::backdrop {
+  background: rgb(24 24 27 / 0.32);
+  opacity: 1;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+@starting-style {
+  .info-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.info-dialog[data-closing]::backdrop {
+  opacity: 0;
+}
+
+.info-dialog__body {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6);
+}
+
+.info-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0 0;
+}
+
+.info-dialog h2 {
+  font-size: var(--text-lg);
+}
+
+.info-dialog h3 {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-base);
+}
+
+.info-dialog p {
+  color: var(--ink-2);
+}
+
+.info-dialog p + p {
+  margin-top: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .info-dialog,
+  .info-dialog::backdrop {
+    transition: none;
+  }
+}
