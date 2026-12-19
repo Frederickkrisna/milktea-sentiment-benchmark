@@ -26,6 +26,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  /* 32px tall hit area without shifting the row. */
+  min-height: 32px;
+  margin-block: -6px;
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--ink-2);

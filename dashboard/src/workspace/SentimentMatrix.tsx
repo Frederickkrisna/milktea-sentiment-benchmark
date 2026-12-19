@@ -13,15 +13,26 @@ interface Props {
   onPick: (aspect: Aspect, label: Polarity) => void
 }
 
-/** White or ink text, whichever contrasts more with the cell (WCAG luminance). */
-function readableOn(rgb: number[]) {
+const luminance = (rgb: number[]) => {
   const [r, g, b] = rgb.map(v => {
     const c = v / 255
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   })
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  // Crossover where white and #18181b give the same contrast ratio.
-  return luminance < 0.2 ? '#ffffff' : '#18181b'
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+const INK = luminance([0x18, 0x18, 0x1b])
+
+/**
+ * White or ink text, whichever contrasts more with the cell (WCAG). Mid-ramp cells reach only
+ * about 4.2:1 with either, so there the dark text falls back to pure black to keep 4.5:1.
+ */
+function readableOn(rgb: number[]) {
+  const l = luminance(rgb)
+  const onWhite = 1.05 / (l + 0.05)
+  const onInk = (l + 0.05) / (INK + 0.05)
+  if (Math.max(onWhite, onInk) >= 4.5) return onWhite >= onInk ? '#ffffff' : '#18181b'
+  return onWhite >= (l + 0.05) / 0.05 ? '#ffffff' : '#000000'
 }
 
 /** 6 aspects × 4 polarities. Darker cells mean a higher value of the chosen measure. */
