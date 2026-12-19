@@ -1,4 +1,5 @@
-import { type ReactNode, useCallback, useMemo, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { prefersReducedMotion } from '../charts/theme'
 import { Chart } from '../charts/Chart'
 import { Icon } from '../components/Icon'
 import type { Aspect, Polarity } from '../lib/domain'
@@ -42,6 +43,35 @@ interface Props {
 
 const PANEL_ID = 'workspace-panel'
 
+/**
+ * Switching views swaps every figure at once. A short rise with a light stagger shows that the
+ * content changed without slowing down repeated switching: under 250 ms, transform and opacity only.
+ */
+function useViewEntrance(mode: View) {
+  const panel = useRef<HTMLDivElement>(null)
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    const root = panel.current
+    if (!root || prefersReducedMotion()) return
+    const parts = root.querySelectorAll<HTMLElement>('.tile, .figure, .table-block')
+    const animations = [...parts].map((part, i) =>
+      part.animate(
+        [
+          { opacity: 0, transform: 'translateY(6px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 200, delay: Math.min(i, 6) * 24, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' },
+      ),
+    )
+    return () => animations.forEach(a => a.cancel())
+  }, [mode])
+  return panel
+}
+
 export function Workspace({ db, request, onRequest }: Props) {
   const defaultModel = db.summary.at(-1)!.model
   const [controls, setControls] = useState<Controls>(() => initialControls(defaultModel))
@@ -81,6 +111,7 @@ export function Workspace({ db, request, onRequest }: Props) {
     [db, extensions, controls, update],
   )
   const vm = useMemo(() => RENDER[controls.mode](ctx), [ctx, controls.mode])
+  const panel = useViewEntrance(controls.mode)
   const shownSort = effectiveSort(sort, vm.table)
   const rows = sortRows(vm.table.rows, shownSort)
 
@@ -170,7 +201,7 @@ export function Workspace({ db, request, onRequest }: Props) {
         </div>
       </div>
 
-      <div id={PANEL_ID} role="tabpanel" aria-labelledby={'tab-' + controls.mode} className="workspace__panel">
+      <div ref={panel} id={PANEL_ID} role="tabpanel" aria-labelledby={'tab-' + controls.mode} className="workspace__panel">
         <dl className="tiles" aria-live="polite">
           {vm.tiles.map(([label, value]) => (
             <div key={label} className="tile">

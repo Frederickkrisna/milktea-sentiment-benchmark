@@ -1,4 +1,5 @@
 .workspace {
+  animation: workspace-in var(--duration-slow) var(--ease-out) backwards;
   display: grid;
   gap: var(--space-6);
 }
@@ -286,15 +287,51 @@
   color: var(--ink-3);
 }
 
-.table-scroll {
-  overflow-x: auto;
+.table-frame {
+  min-width: 0;
+  position: relative;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
+.table-scroll {
+  overflow-x: auto;
+  border-radius: inherit;
+}
+
 .table-scroll:focus-visible {
   box-shadow: var(--focus-ring);
+}
+
+/* Edge fades: shown only while columns are hidden past that edge. */
+.table-frame::before,
+.table-frame::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  width: 32px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.table-frame::before {
+  left: 0;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  background: linear-gradient(to right, var(--surface), transparent);
+}
+
+.table-frame::after {
+  right: 0;
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  background: linear-gradient(to left, var(--surface), transparent);
+}
+
+.table-frame[data-more-left]::before,
+.table-frame[data-more-right]::after {
+  opacity: 1;
 }
 
 .data-table {
@@ -485,5 +522,13 @@
   .explain summary::before,
   .matrix__cell {
     transition: none;
+  }
+}
+
+/* The workspace replaces its skeleton once ECharts has loaded. */
+@keyframes workspace-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
