@@ -88,6 +88,11 @@ node_modules/
 /site/assets/chart.js
 /site/assets/scene.js
 
+# The 3D cup and its poster are served by Vercel, so they ship with the repo.
+# Restore or verify them with scripts/prepare_visuals.py.
+!/site/assets/sela.glb
+!/site/assets/sela.png
+
 # Project notes and the env template are publishable; real .env files are not.
 !/LICENSE
 !/CLAUDE.md
