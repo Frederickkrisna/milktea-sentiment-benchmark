@@ -8,6 +8,7 @@
 !/api/_data/
 /api/_data/*
 !/api/_data/aggregate.json
+!/dashboard/
 
 # Never ship source records, local credentials, manuscripts, or research checkpoints.
 **/private/
