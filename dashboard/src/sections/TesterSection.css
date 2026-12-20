@@ -3,7 +3,9 @@
 .hero {
   position: relative;
   background: var(--hero);
-  padding-block: var(--space-12) var(--space-16);
+  /* The hero runs up behind the floating header capsule. */
+  margin-top: calc(-1 * var(--header-height));
+  padding-block: calc(var(--header-height) + var(--space-10)) var(--space-16);
 }
 
 .hero__grid {
@@ -544,7 +546,7 @@
 
 @media (max-width: 560px) {
   .hero {
-    padding-block: var(--space-6) var(--space-12);
+    padding-block: calc(var(--header-height) + var(--space-5)) var(--space-12);
   }
   .hero__card {
     padding: var(--space-4);

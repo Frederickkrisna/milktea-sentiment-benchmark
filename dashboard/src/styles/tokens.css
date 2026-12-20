@@ -86,7 +86,7 @@
   /* Layout */
   --page-max: 1240px;
   --page-gutter: clamp(16px, 4vw, 40px);
-  --header-height: 64px;
+  --header-height: 72px; /* 12px gap + 56px capsule + 4px */
 
   /* Motion */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

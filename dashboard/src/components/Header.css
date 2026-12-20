@@ -1,37 +1,49 @@
+/* The header is a floating capsule; the page shows through around it. */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 20;
   height: var(--header-height);
-  background: var(--hero);
-  box-shadow: 0 1px 0 transparent;
+  padding-top: 12px;
+  pointer-events: none;
 }
 
-/* Once the page scrolls, a hairline separates the header from what passes under it. */
-@supports (animation-timeline: scroll()) {
-  .site-header {
-    animation: header-line linear both;
-    animation-timeline: scroll();
-    animation-range: 0 48px;
-  }
-  @keyframes header-line {
-    to {
-      box-shadow: 0 1px 0 var(--line-strong);
-    }
-  }
-}
-
-.site-header__row {
+.site-header__bar {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
-  height: 100%;
+  gap: var(--space-4);
+  height: 56px;
+  padding: 0 8px 0 10px;
+  border: 1px solid rgb(43 26 18 / 0.08);
+  border-radius: var(--radius-pill);
+  background: rgb(255 252 247 / 0.82);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: 0 1px 2px rgb(43 26 18 / 0.04), 0 8px 24px -14px rgb(43 26 18 / 0.25);
+  pointer-events: auto;
+}
+
+/* Once the page scrolls, the capsule lifts a little further off the content. */
+@supports (animation-timeline: scroll()) {
+  .site-header__bar {
+    animation: header-lift linear both;
+    animation-timeline: scroll();
+    animation-range: 0 120px;
+  }
+  @keyframes header-lift {
+    to {
+      background: rgb(255 252 247 / 0.92);
+      box-shadow: 0 1px 2px rgb(43 26 18 / 0.06), 0 14px 32px -14px rgb(43 26 18 / 0.34);
+    }
+  }
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  padding: 6px 8px 6px 4px;
+  border-radius: var(--radius-pill);
   font-family: var(--font-display);
   font-size: var(--text-md);
   font-weight: 700;
@@ -41,6 +53,8 @@
 
 .brand img {
   display: block;
+  width: 32px;
+  height: 32px;
   transition: transform var(--duration-slow) var(--ease-out);
 }
 
@@ -50,24 +64,37 @@
   }
 }
 
+/* Links ------------------------------------------------------------------- */
+
 .site-nav {
+  position: relative;
   display: flex;
   gap: 2px;
   margin-inline: auto;
 }
 
-.site-nav a {
+.site-nav a,
+.site-nav__active span {
   display: inline-flex;
   align-items: center;
-  height: 36px;
-  padding-inline: 14px;
+  height: 40px;
+  padding-inline: 16px;
   border-radius: var(--radius-pill);
   font-size: var(--text-sm);
   font-weight: 500;
+  white-space: nowrap;
+}
+
+.site-nav a {
   color: var(--ink-2);
   transition:
     color var(--duration-fast) ease,
-    background-color var(--duration-fast) ease;
+    background-color var(--duration-fast) ease,
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.site-nav a:active {
+  transform: scale(0.97);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -77,8 +104,31 @@
   }
 }
 
-.site-nav a:active {
-  background: rgb(43 26 18 / 0.1);
+.site-nav a:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* The dark copy of the links, clipped to the current one. */
+.site-nav__active {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 2px;
+  background: var(--primary);
+  color: var(--ink-inverse);
+  clip-path: inset(50% 50% 50% 50% round 999px);
+  transition: clip-path var(--duration-slow) var(--ease-out);
+  pointer-events: none;
+}
+
+.site-header__guide {
+  height: 40px;
+  padding-inline: 14px;
+  margin-left: auto;
+}
+
+.site-nav + .site-header__guide {
+  margin-left: 0;
 }
 
 /* On narrow screens the workspace tabs take over navigation. */
@@ -86,18 +136,22 @@
   .site-nav {
     display: none;
   }
-  .site-header__row {
-    justify-content: space-between;
-  }
 }
 
 /* Small phones: the guide button keeps its name for screen readers only. */
 @media (max-width: 520px) {
-  .brand span {
+  .site-header__bar {
+    height: 52px;
+  }
+  .brand {
     font-size: var(--text-base);
   }
+  .brand img {
+    width: 28px;
+    height: 28px;
+  }
   .site-header__guide {
-    width: 36px;
+    width: 40px;
     padding: 0;
   }
   .site-header__guide svg {
@@ -111,5 +165,11 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-nav__active {
+    transition: none;
   }
 }

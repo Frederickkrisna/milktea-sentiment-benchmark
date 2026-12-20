@@ -20,7 +20,7 @@ export function App() {
       <a className="skip-link" href="#konten">
         Lewati ke konten
       </a>
-      <Header onOpenView={openView} onOpenGuide={trigger => guide.current?.open(trigger)} />
+      <Header view={request.view} onOpenView={openView} onOpenGuide={trigger => guide.current?.open(trigger)} />
       <main id="konten" tabIndex={-1}>
         <TesterSection results={results} />
         <BenchmarkSection state={results} request={request} onRequest={openView} />
