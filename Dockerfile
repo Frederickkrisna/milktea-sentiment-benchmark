@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     MKL_NUM_THREADS=2 \
     OPENBLAS_NUM_THREADS=2 \
     TOKENIZERS_PARALLELISM=false \
-    SELA_MODELS=/app/private/models \
+    MILKTEA_MODELS=/app/private/models \
     HF_HOME=/app/private/hf \
     HF_HUB_DISABLE_IMPLICIT_TOKEN=1 \
     HF_HUB_DISABLE_TELEMETRY=1 \
@@ -29,7 +29,7 @@ RUN grep -E '^(numpy|pandas|scipy|scikit-learn|joblib|psutil|iterative-stratific
 
 ENV HOME=/tmp
 EXPOSE 8893
-ENTRYPOINT ["python", "sela.py"]
+ENTRYPOINT ["python", "milktea.py"]
 CMD ["list"]
 
 FROM base AS full
@@ -38,13 +38,13 @@ RUN python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torc
     && python -m pip check \
     && python -c "import torch; assert torch.version.cuda is None"
 # A bind-mounted Linux user ID need not have an entry in /etc/passwd.
-ENV USER=sela LOGNAME=sela TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor
-COPY sela.py dataset.py models.py worker.py net.py local.html ./
+ENV USER=milktea LOGNAME=milktea TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor
+COPY milktea.py dataset.py models.py worker.py net.py local.html ./
 USER 1000:1000
 RUN python -c "import torch._dynamo, dataset, models, worker, net; from transformers import BertModel, XLMRobertaModel"
 
 # Bare docker build stays on the lightweight image.
 FROM base AS light
-COPY sela.py dataset.py models.py worker.py net.py local.html ./
+COPY milktea.py dataset.py models.py worker.py net.py local.html ./
 USER 1000:1000
 RUN python -c "import dataset, models, worker, iterstrat"

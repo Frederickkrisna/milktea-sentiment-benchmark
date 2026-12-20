@@ -1,0 +1,260 @@
+# Milktea Sentiment Benchmark
+
+Repositori ini menyediakan eksperimen validasi silang, ringkasan agregat, pengujian, dan dasbor untuk sentimen multilabel pada ulasan teh susu. Satu teks menghasilkan enam keadaan. Setiap aspek yang hadir memiliki satu polaritas. Pasangan aspek dan polaritas membentuk 24 indikator yang saling eksklusif di dalam setiap aspek.
+
+[Hasil 11 model](results/summary.csv) · [Eksperimen lanjutan](results/extensions.csv) · [Hasil menurut frekuensi label](results/support_groups.csv)
+
+Proyek ini dibangun ulang dari proyek riset sebelumnya. Pipeline riset, data agregat, endpoint, dan skrip berperilaku sama dengan aslinya. Dasbor dibangun ulang dengan Vite, React, dan TypeScript dengan tampilan baru. Lihat [Perbedaan dari versi asli](#perbedaan-dari-versi-asli).
+
+## Mulai cepat
+
+| Tujuan | Perintah |
+| --- | --- |
+| Memeriksa angka tanpa data sumber | `python scripts/verify_results.py` |
+| Menjalankan dasbor lokal | `npm ci --prefix dashboard`, `npm run build --prefix dashboard`, lalu `python dashboard.py --open --port 0` |
+| Mengembangkan dasbor dengan hot reload | `python dashboard.py --port 8892` di satu terminal, `npm run dev --prefix dashboard` di terminal lain |
+| Menjalankan seluruh pengujian | Lihat [Pengujian](#pengujian) |
+
+Kebutuhan: Python 3.13 (pemeriksaan angka hanya butuh pustaka standar), Node.js 22.12 atau lebih baru (versi uji memakai Node.js 24), dan [requirements.txt](requirements.txt) untuk pelatihan serta prediksi model.
+
+## Menelusuri AspectGate dari ulasan sampai prediksi
+
+[Buka berkas animasi](Animasi%20AspectGate.html), klik **Download raw file** di GitHub, lalu buka HTML yang sudah diunduh di Chrome atau Edge. Setelah diunduh, animasi berjalan tanpa internet, Python, atau Docker.
+
+1. Pilih ulasan **Antrean lama** dan aspek **Pelayanan**, lalu tekan **Putar**. Ikuti perubahan teks menjadi token hingga model menghasilkan enam label.
+2. Pada langkah **Gate**, pilih fitur 2. Di [baris 129–130](net.py#L129-L130), sigmoid mengubah skor 1,8635 menjadi bobot lokal 0,8657. Sisa bobot 0,1343 dipakai untuk ringkasan global. Proporsi ini hanya berlaku untuk fitur tersebut.
+3. Pilih **Bobot seragam** untuk melihat efek penggunaan satu nilai yang sama pada 192 fitur. Kembali ke **Adaptif** untuk melihat bobot asli. Tab **Baca net.py** memuat penjelasan tiap baris kode.
+4. Buka tab **Rumus** untuk menjelajahi 24 topik matematika. Pilih **10 · Sigmoid** dan tekan **Putar hitungan**. Geser skor ke 0 dan periksa apakah porsi lokal dan global masing-masing menjadi 50%. Tekan **Atur ulang** untuk kembali ke angka awal.
+
+Animasi menggunakan hasil perhitungan AspectGate M11 E pada empat ulasan rekaan. Perubahan skor dalam simulasi ini belum menunjukkan pengaruh gate terhadap F1. Untuk memprediksi ulasan baru, gunakan layanan di bawah.
+
+## Mencoba model
+
+| Tujuan | Cara |
+| --- | --- |
+| Mencoba satu ulasan tanpa instalasi | Buka dasbor hasil deploy Vercel dan pilih M02, TF-IDF + SVM. Tabel kinerja mencakup 11 model. |
+| Memeriksa instalasi tanpa data | Ikuti [panduan Docker](DOCKER.md) dan jalankan `docker compose run --rm --build milktea demo`. Contohnya sintetis. |
+| Membandingkan jawaban 11 model untuk ulasan yang sama | Gunakan [layanan Docker full](DOCKER.md#4-jalankan-seluruh-11-model-di-cpu) atau Python di bawah. Siapkan CSV berizin untuk pelatihan pertama atau gunakan hasil pelatihan lokal yang tepercaya. |
+
+GitHub hanya memuat kode dan hasil agregat. Docker menyiapkan pustaka untuk menjalankan model. Hasil pelatihan disimpan di `private/models/M01` sampai `M11` dan bisa dipakai kembali tanpa CSV. Pengode dasar M06–M09 tetap dibutuhkan di cache atau diunduh dari Hugging Face. Jangan membagikan folder privat melalui Git.
+
+**Sudah punya hasil pelatihan tim?** Ikuti [panduan pemakaian model](DOCKER.md#jika-model-tim-sudah-tersedia), lalu jalankan `docker compose up --build full` dan buka [halaman lokal](http://127.0.0.1:8893/).
+
+Jika Python dan dependensi [requirements.txt](requirements.txt) sudah terpasang, jalankan perintah berikut dari direktori proyek. Python dapat memakai GPU CUDA yang tersedia. Ganti lokasi CSV sesuai komputer Anda.
+
+~~~shell
+python milktea.py train all --csv "data/anotasi.csv"
+python milktea.py list
+python milktea.py serve
+~~~
+
+Buka [halaman perbandingan lokal](http://127.0.0.1:8893/) dan masukkan ulasan. Untuk melatih satu model, ganti `all` dengan kodenya, misalnya `M11`. Pilihan `classic` melatih M01–M05. Untuk prediksi lewat terminal gunakan `python milktea.py predict M11 "Tehnya harum tapi tutup gelasnya bocor."`
+
+Perintah `train` melatih model untuk penggunaan langsung pada semua ulasan yang lolos penyaringan. M11 menggunakan setelan E. Hasil lama dengan kode model dan sidik jari CSV yang sama dipakai kembali. Jika data atau konfigurasi berubah, atur `MILKTEA_MODELS` ke folder baru sebelum melatih dan saat menjalankan layanan. Pengukuran F1 memakai validasi silang tersendiri sesuai bagian [Reproduksi](#reproduksi).
+
+## Ringkasan untuk diskusi
+
+Validasi silang lima lipatan mencakup 1.726 ulasan, 9.745 keputusan aspek dengan suara mayoritas dan 2.644 pasangan aktif. Pada 11 model utama, IndoBERT M10 mencatat F1 mikro tertinggi (0,7708), sedangkan AspectGate M11 mencatat F1 makro tertinggi (0,4125). Keduanya mengukur pasangan aspek dan sentimen yang tepat.
+
+Pada delapan jenis pasangan dengan kurang dari 20 contoh, M11 mengenali 7 dari 65 kemunculan. Varian J dengan pengayaan teks mengenali 14 dari 65 kemunculan dan mencapai F1 makro 0,4379. Hasil J bersifat eksploratif. Interval 95% perubahan F1 makro terhadap acuan C masih mencakup nol. Varian L memakai usulan sementara hanya pada data latih. Semua hasil uji mengabaikan 611 sel tanpa mayoritas.
+
+Untuk memeriksa temuan tersebut, buka **Eksperimen M11** di dasbor dan pilih **F–L · Eksplorasi**. Model yang dipakai untuk mencoba ulasan ditampilkan di kolom **Model prediksi**. Angka evaluasi berasal dari prediksi di luar data latih masing-masing lipatan.
+
+## Melihat hasil
+
+Unduhan publik berisi kode, dependensi terkunci untuk dasbor, dan hasil agregat. Data anotasi, teks ulasan, bobot model, aset biner, serta naskah disimpan terpisah. Gunakan Python 3.13 untuk memeriksa hasil. Pemeriksaan angka berikut dapat dijalankan tanpa data sumber, GPU, atau pelatihan.
+
+~~~shell
+python scripts/verify_results.py
+~~~
+
+Untuk menjalankan dasbor lokal, bangun dasbor Vite ke folder `site` terlebih dahulu. Gelas 3D bersifat opsional dan perlu dirender dengan Blender (lihat [Memperbarui dan menguji situs](#memperbarui-dan-menguji-situs)). Tanpa model tersebut, dasbor menampilkan ilustrasi gelas. Di Windows, cache npm dapat diarahkan ke volume lain bila ruang C: terbatas.
+
+~~~powershell
+$env:npm_config_cache = 'D:\cache\npm'
+npm ci --prefix dashboard
+npm run build --prefix dashboard
+~~~
+
+Mulai layanan dari direktori ini.
+
+~~~shell
+python dashboard.py --open --port 0
+~~~
+
+Tabel dan grafik memerlukan pustaka standar Python serta berkas results. `dashboard.py` membaca daftar berkas `site` saat mulai, jadi jalankan ulang layanan setelah membangun ulang dasbor. Untuk prediksi M02 di peramban lokal, buat bobot dari data berizin dengan `scripts/export_svm.py`. Grafik evaluasi dapat digunakan tanpa bobot. Pilihan IndoBERT muncul bila hasil pelatihan ulang tersedia di komputer lokal bersama pustaka ML. Alamat server dibatasi ke 127.0.0.1. Hentikan dengan Ctrl+C. Jangan memuat berkas model dari sumber yang tidak tepercaya.
+
+## Variabel lingkungan
+
+Semua variabel bersifat opsional. Tanpa variabel apa pun, dasbor dan `GET /api/results` memakai salinan hasil agregat bawaan. Salin blok yang diperlukan dari [.env.example](.env.example) ke `.env` lokal atau ke pengaturan Vercel. Jangan memasukkan nilai asli ke Git.
+
+| Variabel | Dipakai oleh | Kegunaan |
+| --- | --- | --- |
+| `MILKTEA_MODELS` | `milktea.py`, Docker | Folder hasil pelatihan M01–M11, bawaan `private/models` |
+| `MILKTEA_PRIVATE` | `dashboard.py`, `predict.py` | Folder privat berisi hasil pelatihan ulang |
+| `HF_HOME` | Pelatihan dan prediksi | Cache model pralatih Hugging Face |
+| `MILKTEA_UID`, `MILKTEA_GID` | Docker Compose | Pengguna kontainer di Linux atau macOS |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | `api/results.js` | Akses baca Supabase. Nama lama `SUPABASE_ANON_KEY` tetap diterima |
+| `SUPABASE_SECRET_KEY` | `scripts/seed_results.py --push` | Hanya untuk sesi admin tepercaya, jangan dipasang di Vercel. Nama lama `SUPABASE_SERVICE_ROLE_KEY` tetap diterima |
+| `MILKTEA_VARIANT` | `api/infer.js` | Varian M11 di Space: C, H, atau J |
+| `MILKTEA_SPACE` | `api/infer.js` | Origin HTTPS aplikasi Gradio yang berakhiran `.hf.space` |
+| `MILKTEA_SPACE_PRIVATE` | `api/infer.js` | `1` menyembunyikan pilihan daring sampai token tersedia |
+| `HF_SPACE_READ_TOKEN` | `api/infer.js` | Token baca yang dibatasi ke Space tersebut |
+
+## Data lokal
+
+Pemilik data menyediakan CSV UTF-8 yang memuat review_id unik, fase (PILOT atau UTAMA), teks_ulasan_asli serta tiga kelompok kolom berakhiran pengenal penilai yang konsisten. Untuk setiap akhiran X, sediakan scope_X beserta enam kolom aspek berakhiran _X. Nama dasar aspek tercantum pada ASPECTS di dataset.py. Kolom urutan boleh disertakan. Ulasan pada berkas asli harus tetap dalam urutan yang sama saat mereproduksi hasil.
+
+Cakupan memakai product_confirmed, shop_context_only, uncertain, dan out_of_scope. Keadaan memakai TIDAK_DISEBUT, POSITIF, NEGATIF, NETRAL, CAMPURAN, atau sel kosong. Mayoritas minimal dua suara sah. Sel tanpa mayoritas ditandai -1 dan diabaikan. Fase percontohan tidak ikut pelatihan. Teks dideduplikasi sebelum stratifikasi multilabel. Nama penilai, bintang, dan metadata gerai tidak menjadi masukan model.
+
+## Reproduksi
+
+Gunakan lingkungan Python yang sudah memiliki PyTorch sesuai perangkat. Versi uji memakai Python 3.13, PyTorch 2.11.0 CUDA 12.8 dan satu GPU 8 GiB. Jika memakai Windows, arahkan cache model dan sementara ke volume dengan ruang cukup. Model pralatih memakai revisi yang dikunci di net.py. Cache kosong memerlukan unduhan model dan ruang beberapa GB. Tanpa GPU, pelatihan berjalan pada CPU dan membutuhkan waktu lebih panjang.
+
+~~~powershell
+$env:HF_HOME = 'D:\ml-cache\huggingface'
+$env:TEMP = 'D:\tmp'
+$env:TMP = $env:TEMP
+python -m pip install --no-cache-dir -r requirements.txt
+python -m unittest -v test_protocol.py test_extensions.py test_milktea.py
+python run.py --csv "D:\data\anotasi.csv"
+python run.py --csv "D:\data\anotasi.csv" --refit
+python dashboard.py --open --port 0
+~~~
+
+Ganti lokasi CSV sesuai data yang dimiliki. Perintah pertama run.py menghasilkan ulang ringkasan di results dan keluaran per ulasan di private. Opsi --aggregate hanya menghitung ulang ringkasan dari prediksi privat yang sudah lengkap. Opsi --refit melatih ulang pemenang F1 mikro utama dan model usulan dengan dan tanpa bobot latih untuk demonstrasi. Untuk eksperimen lain gunakan --private dan --results dengan folder baru. Untuk meninjau folder alternatif gunakan dashboard.py --results dan setel MILKTEA_PRIVATE ke direktori privat terkait.
+
+## Cara membaca berkas
+
+| Berkas di results | Isi |
+| --- | --- |
+| summary.csv | 11 konfigurasi utama, metrik dari seluruh prediksi uji gabungan, waktu dan indeks biaya |
+| folds.csv | 55 baris pengujian pada lima lipatan |
+| aspects.csv | Dukungan, F1 deteksi, F1 pasangan dan tiga jenis kesalahan pada enam aspek |
+| classes.csv | Rincian 30 keadaan per model termasuk tidak disebut |
+| subsets.csv | Produk, gerai, enam sel sah, dan ulasan dengan sedikitnya dua aspek aktif |
+| bootstrap.csv | Interval 95% mikro dari 5.000 sampel berpasangan, selisih M11 dikurangi tiap pembanding |
+| agreement.csv | Alfa nominal dan interval dari 2.000 pengambilan ulang sebelum seleksi suara |
+| ablation.csv | Lima setelan internal M11, kolom control menentukan pembanding selisih |
+| polarity.csv | Prediksi per polaritas dengan syarat aspek juga benar |
+| sensitivity.csv | Interval eksploratif tambahan dengan resampling multinomial dan 24 posisi makro tetap |
+
+M01–M05 memakai TF-IDF kata dan karakter. M06–M09 menggunakan pengode beku dan regresi logistik. M10 menyetel IndoBERT P2 dengan enam keluaran langsung. M11 menambahkan kueri tiap aspek dan gerbang lokal serta global. Dalam tabel utama M11 menggunakan E.
+
+| Kode | Penanda aspek | Bobot latih | Koreksi polaritas |
+| --- | --- | --- | --- |
+| A | Tidak | Tidak | Tidak |
+| B | Ya | Tidak | Tidak |
+| C | Ya | Tidak | Ya |
+| D | Ya | Ya | Tidak |
+| E | Ya | Ya | Ya |
+
+B dan C berbagi parameter, demikian pula D dan E. Seluruh frekuensi dihitung hanya dari target sah data latih pada tiap lipatan. Skor makro utama adalah rata-rata F1 pasangan dengan dukungan acuan. Dalam pemeriksaan tambahan macro24, pasangan tanpa acuan dan tanpa prediksi pada ulangan dihitung nol. Selisih kecil antarinterval mikro dapat terjadi karena urutan sampel ulang berbeda. Pemilihan varian setelah evaluasi bersifat eksploratif. Pembagian dilakukan per ulasan dan tidak menjamin pemisahan gerai atau waktu.
+
+Waktu latih mencakup pembentukan fitur tanpa waktu muat awal. Waktu inferensi adalah median tiga pemrosesan seluruh data uji dibagi jumlah ulasan, dirata-ratakan antarlipatan. RAM adalah RSS proses, GPU adalah puncak alokasi tensor. CBI memakai bobot F1 mikro 0,7 ditambah tiga efisiensi berbobot 0,1 berdasarkan min–maks log(1+biaya). Komponen memori memakai jumlah puncak RAM dan GPU. Indeks berubah sesuai perangkat dan kumpulan pembanding. Variasi numerik GPU dan waktu eksekusi dapat terjadi.
+
+## Menjelajahi dasbor
+
+Ketik ulasan atau pilih contoh, lalu gunakan tombol Analisis ulasan. M02 dijalankan di peramban. Pada komputer penelitian, M10 dan M11 dapat dipanggil dari layanan loopback Python. Setelan awal dasbor adalah M02. M11 di tabel peringkat menggunakan E. Angka evaluasi berasal dari data uji pada lima lipatan yang sama. Contoh pada formulir hanya untuk demonstrasi.
+
+Tombol Aduk boba menggerakkan isi gelas. Klik gelas atau Putar 360° untuk melihat seluruh sisinya. Geser secara mendatar untuk memutar gelas. Ketika tombol putar mendapat fokus, panah kiri dan kanan memutar gelas dan Home mengembalikannya ke depan. Gerak berhenti saat bagian ini tidak terlihat atau pengguna mengaktifkan pengurangan gerak. Gelas 3D dan tombolnya hanya muncul bila `site/assets/milktea.glb` sudah dirender. Jika model belum tersedia atau WebGL 2 tidak didukung, halaman memakai gambar `site/assets/milktea.png` atau ilustrasi gelas.
+
+| Tampilan | Cara menelusuri hasil |
+|---|---|
+| Kinerja | Pilih cakupan dan ukuran. Klik batang untuk melihat kelima lipatan atau jumlah kesalahan pada subkelompok. |
+| Peta sentimen | Pilih satu dari 24 sel, lalu bandingkan jumlah acuan, prediksi, dan prediksi benar. |
+| Pola kesalahan | Bandingkan model untuk aspek yang sama. Klik batang di sebelahnya untuk mengganti aspek. |
+| Biaya komputasi | Bandingkan biaya dan F1, lalu ubah bobot F1 mikro dalam indeks CBI. |
+| Eksperimen M11 | Periksa perubahan lima varian dan konsekuensinya pada kelas campuran. |
+| Anotasi | Bandingkan alfa dengan proporsi tiga penilai yang sepakat penuh. |
+
+Unduh CSV menyalin tabel yang sedang tampil sesuai penyaringan dan urutan. Teks yang diketik tidak dimasukkan ke berkas unduhan. Tombol **Cara membaca** di kepala halaman membuka panduan singkat. Semua tampilan dapat dipakai dengan papan ketik: panah kiri dan kanan berpindah tab, judul kolom tabel mengurutkan, dan tautan **Lewati ke konten** muncul pada tekanan Tab pertama.
+
+## Memperbarui dan menguji situs
+
+Halaman dilayani dari folder `site`. Sumber dasbor ada di `dashboard/src` dan dibangun ke `site/index.html` serta `site/app/`. Keduanya adalah hasil build dan tidak masuk Git. Berkas lain di `site` (`aggregate.json`, `extensions.json`, `svm.mjs`, `milktea.svg`, dan lisensi di `site/assets`) tetap dilacak. [Panduan Vercel](DEPLOY.md) dan [panduan Supabase](supabase/README.md) memuat cara menyiapkan layanan, migrasi, dan hak akses. Untuk memperbarui salinan angka dan bobot ringan, jalankan dari akar repositori dengan Node.js dan pustaka Python penelitian.
+
+~~~powershell
+python scripts/seed_results.py
+python scripts/verify_results.py
+python scripts/export_svm.py "D:\data\anotasi.csv" --check
+python scripts/test_site.py
+~~~
+
+Opsi --check membandingkan seluruh keputusan Python dengan JavaScript melalui aliran masukan lokal ke Node.js. Pada korpus ini 10.356 keputusan identik termasuk sel yang tidak dipakai pada evaluasi. Uji kesetaraan tersebut berbeda dari validasi silang. Skrip pengisian basis data hanya mengirim ringkasan jika dipanggil dengan --push dan variabel lingkungan terkait.
+
+Untuk mengubah tampilan, sunting berkas di `dashboard/src`, lalu bangun ulang. Ringkasan struktur dan perintahnya ada di [README dasbor](dashboard/README.md). Three.js, Apache ECharts, dan font Geist dibundel ke situs sendiri. Lisensi aset ada di site/assets.
+
+~~~powershell
+npm ci --prefix dashboard
+npm run typecheck --prefix dashboard
+npm run lint --prefix dashboard
+npm run build --prefix dashboard
+~~~
+
+Blender 5.1 dapat membuat model gelas 3D dengan perintah berikut dari akar repositori. Ganti nama program dengan lokasi Blender jika diperlukan. Tambahkan `-- --preview site/assets/milktea.png` untuk sekaligus membuat gambar cadangan. Kedua berkas ikut masuk Git agar Vercel dapat menyajikannya.
+
+~~~powershell
+blender -b --factory-startup -P scene/build_milktea.py
+Copy-Item -LiteralPath scene/milktea.glb -Destination site/assets/milktea.glb
+~~~
+
+## Pengujian
+
+~~~shell
+python scripts/verify_results.py
+python -m unittest -v test_protocol.py test_extensions.py test_milktea.py
+python scripts/test_site.py
+npm run typecheck --prefix dashboard
+npm run lint --prefix dashboard
+npm run build --prefix dashboard
+~~~
+
+`test_protocol.py` memerlukan PyTorch dari requirements.txt. `scripts/test_site.py` memerlukan hasil build dasbor di `site/index.html`. Di Windows, `test_private_paths` kadang gagal dengan `ConnectionAbortedError` karena server menutup koneksi saat menolak POST. Perilaku ini berasal dari versi asli. Jalankan ulang pengujian bila terjadi.
+
+## Struktur proyek
+
+| Bagian | Isi |
+| --- | --- |
+| `*.py` di akar | Pipeline riset: `dataset`, `models`, `net`, `worker`, `evaluate`, `run`, `predict`, CLI `milktea.py`, eksperimen F–L (`extend`, `extension_results`, `refit_extended`, `review_data`) |
+| `results/` | 14 CSV agregat hasil validasi silang |
+| `api/` | Fungsi Vercel: `results.js` (agregat dan Supabase) serta `infer.js` (perantara Hugging Face Space) |
+| `dashboard/` | Sumber dasbor Vite, React, dan TypeScript |
+| `site/` | Folder yang dilayani `dashboard.py` dan Vercel, berisi data agregat, `svm.mjs`, dan hasil build dasbor |
+| `scripts/` | `seed_results`, `verify_results`, `export_svm`, `check_svm`, `test_site` |
+| `huggingface/` | Space Gradio untuk M11 daring |
+| `supabase/` | Migrasi SQL dan panduan basis data |
+| `scene/` | Skrip Blender untuk gelas 3D |
+| `local.html` | Halaman perbandingan 11 model untuk `milktea.py serve` |
+
+## Perbedaan dari versi asli
+
+- Dasbor `site/index.html`, `site/app.js`, `site/style.css`, dan folder `client/` digantikan oleh `dashboard/` (Vite, React, TypeScript). Data, tampilan, kontrol, teks, dan perhitungan tetap sama. Tata letak, tipografi, warna, dan gerak dirancang ulang.
+- Hasil build dasbor tidak lagi disimpan di Git. Vercel membangunnya saat deploy melalui `vercel.json`.
+- `site/svm.mjs` tetap satu sumber untuk prediksi M02 di peramban dan untuk `scripts/export_svm.py --check`. Skrip tampilan gelas 3D dipakai apa adanya.
+- Seluruh nama proyek lama diganti menjadi Milktea Sentiment Benchmark, termasuk di tingkat kode: CLI `milktea.py`, pengujian `test_milktea.py`, layanan Docker `milktea`, `site/milktea.svg`, dan `scene/build_milktea.py`.
+- Variabel lingkungan berganti nama: `MILKTEA_MODELS`, `MILKTEA_UID`, `MILKTEA_GID`, `MILKTEA_VARIANT`, `MILKTEA_SPACE`, dan `MILKTEA_SPACE_PRIVATE` (sebelumnya penanda privat Space). Perilakunya tetap sama.
+- Gelas 3D tidak lagi diunduh dari situs asli. `scripts/prepare_visuals.py` dihapus dan wordmark pada skrip Blender diganti dengan daun saja. Tanpa render baru, dasbor menampilkan ilustrasi gelas.
+- Ditambahkan `.env.example` sebagai daftar variabel lingkungan.
+
+## Eksperimen F hingga L
+
+Analisis tambahan mengikuti lima lipatan utama. F menambahkan kontras label pada C, G memakai kerugian asimetris pada deteksi aspek, H memakai prototipe dari F, I menaksir ambang per pasangan dari validasi internal FI, J melatih F pada variasi bahasa untuk pasangan langka, dan K merata-ratakan logit F, G, dan J. L memakai usulan label sementara hanya pada data latih. Evaluasi setiap varian memakai 9.745 sel asli. Peringkat utama tetap sebelas model.
+
+Jalankan eksperimen dasar lebih dahulu agar prediksi C dan E tersedia. Kode berikut memakai lokasi contoh. Salin berkas usulan yang telah divalidasi ke private/review.csv hanya di lingkungan penelitian. Berkas privat memuat review_id, aspect, proposed, evidence, reason, confidence, vote1, vote2, vote3, dan candidate. Untuk memvalidasi kembali, jalankan review_data.py dengan satu atau lebih CSV usulan. Jangan memasukkan CSV peninjauan atau keluaran per ulasan ke Git.
+
+~~~powershell
+$csv = 'D:\data\anotasi.csv'
+python extend.py --csv $csv F G FI J
+python extension_results.py --csv $csv --partial
+python review_data.py --csv $csv 'D:\data\usulan.csv'
+python extend.py --csv $csv L
+python extension_results.py --csv $csv
+python refit_extended.py --variant J --csv $csv
+~~~
+
+Untuk pengukuran baru, pilih folder penelitian yang bersih. Hasil per lipatan yang sudah ada dapat dipakai ulang untuk sumber yang sama. Opsi --partial hanya mencetak ringkasan varian yang tersedia. Pemrosesan lengkap memperbarui results/extensions.csv, results/extension_folds.csv, results/thresholds.csv, results/support_groups.csv, dan site/extensions.json. Interval 95% atas perubahan F1 makro memakai 5.000 sampel ulang berpasangan dari ulasan dan tidak mengoreksi pemilihan varian. Skor label langka memakai delapan pasangan dengan kurang dari 20 kemunculan. Berkas private/space_j memuat hasil pelatihan ulang penuh, terpisah dari pengukuran validasi silang.
+
+## Batas distribusi
+
+Data dan bobot pelatihan tidak disertakan. Jangan melakukan commit atas hasil inferensi per ulasan atau berkas dari folder private. Arsip publik menyertakan laporan agregat untuk pemeriksaan skor. Reproduksi pelatihan memerlukan data berizin dengan skema yang dijelaskan di atas.

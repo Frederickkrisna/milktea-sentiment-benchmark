@@ -11,7 +11,7 @@ async function loadSvm(): Promise<Predictor> {
   const response = await fetch('/assets/svm.json')
   if (!response.ok) {
     throw Error(
-      'Bobot SVM belum dibuat. Gunakan scripts/export_svm.py dengan data berizin atau coba demo di sela-aspectgate.vercel.app.',
+      'Bobot SVM belum dibuat. Gunakan scripts/export_svm.py dengan data berizin.',
     )
   }
   const chunks = (await response.json()) as string[]

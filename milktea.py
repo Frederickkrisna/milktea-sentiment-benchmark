@@ -1,4 +1,4 @@
-"""Train and use the eleven main Sela models on a local machine."""
+"""Train and use the eleven main Milktea Sentiment Benchmark models on a local machine."""
 import argparse
 import hashlib
 import importlib.util
@@ -13,7 +13,7 @@ from threading import Lock
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
-MODELS = Path(os.environ.get('SELA_MODELS', ROOT / 'private' / 'models')).resolve()
+MODELS = Path(os.environ.get('MILKTEA_MODELS', ROOT / 'private' / 'models')).resolve()
 os.environ.setdefault('HF_HOME', str(ROOT / 'private' / 'hf'))
 os.environ.setdefault('HF_HUB_DISABLE_TELEMETRY', '1')
 os.environ.setdefault('TOKENIZERS_PARALLELISM', 'false')
@@ -77,7 +77,7 @@ def train(choice, csv):
             if ready(i) and stamp.is_file() and stamp.read_text().strip() == digest:
                 print(f'{target.name} sudah tersedia untuk CSV ini.', flush=True)
                 continue
-            raise ValueError(f'{target.name} berbeda atau tidak lengkap. Pilih folder SELA_MODELS baru.')
+            raise ValueError(f'{target.name} berbeda atau tidak lengkap. Pilih folder MILKTEA_MODELS baru.')
         with tempfile.TemporaryDirectory(dir=MODELS, prefix='.train-') as stage:
             subprocess.run([sys.executable, str(ROOT / 'worker.py'), '--idx', str(i),
                             '--refit', '--csv', str(csv), '--private', stage], check=True)

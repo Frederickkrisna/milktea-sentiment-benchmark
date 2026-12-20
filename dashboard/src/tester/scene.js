@@ -188,7 +188,7 @@ export async function mount(host) {
     renderer.toneMapping = NeutralToneMapping;
     renderer.toneMappingExposure = 1.06;
 
-    const { scene: cup } = await new GLTFLoader().loadAsync('/assets/sela.glb');
+    const { scene: cup } = await new GLTFLoader().loadAsync('/assets/milktea.glb');
     const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 25);
     camera.position.z = 9;
     // The poster uses the same elevated view. Spin about the drink's own

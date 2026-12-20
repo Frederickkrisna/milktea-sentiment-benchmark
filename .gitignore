@@ -54,9 +54,9 @@
 !/client/chart.js
 !/client/scene.js
 !/scene/
-!/scene/build_sela.py
+!/scene/build_milktea.py
 !/site/
-!/site/sela.svg
+!/site/milktea.svg
 !/site/aggregate.json
 !/site/extensions.json
 !/site/svm.mjs
@@ -77,7 +77,6 @@ naskah/
 .env*
 node_modules/
 .vercel/
-!/scripts/prepare_visuals.py
 
 # Generated files stay local
 *.glb
@@ -88,15 +87,13 @@ node_modules/
 /site/assets/chart.js
 /site/assets/scene.js
 
-# The 3D cup and its poster are served by Vercel, so they ship with the repo.
-# Restore or verify them with scripts/prepare_visuals.py.
-!/site/assets/sela.glb
-!/site/assets/sela.png
+# The 3D cup and its poster, once rendered with scene/build_milktea.py, ship with
+# the repo so Vercel can serve them. Until then the dashboard draws a flat cup.
+!/site/assets/milktea.glb
+!/site/assets/milktea.png
 
-# Project notes and the env template are publishable; real .env files are not.
+# The env template is publishable; real .env files are not.
 !/LICENSE
-!/CLAUDE.md
-!/PLAN.md
 !/.env.example
 .venv/
 
@@ -108,3 +105,12 @@ node_modules/
 /dashboard/.env*
 /dashboard/*.tsbuildinfo
 /site/app/
+
+# Notes and skills for AI assistants stay local. Docs written for people
+# (README.md, DEPLOY.md, DOCKER.md, dashboard/README.md) are still published.
+CLAUDE.md
+PLAN.md
+AGENTS.md
+.claude/
+.agents/
+.kiro/

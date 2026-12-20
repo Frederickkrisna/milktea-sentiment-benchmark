@@ -21,7 +21,7 @@ Untuk sumber Git, gunakan folder `milktea-sentiment-benchmark` sebagai akar. Per
 ## Menyiapkan pratinjau
 
 1. Buka terminal di akar proyek. Untuk memeriksa tampilan statis tanpa mengirim apa pun, jalankan `python -m http.server 8080 --bind 127.0.0.1 --directory site`, lalu buka [halaman lokal](http://127.0.0.1:8080/). Server ini hanya menyajikan isi folder situs. Gunakan pratinjau Vercel untuk memeriksa fungsi dan sumber basis data.
-2. Di Vercel, pilih preset **Other** dengan **Output Directory** bernilai `site`. Perintah instalasi dan build dibiarkan kosong. Setelan ini sudah terdapat dalam [konfigurasi](vercel.json). Pilih [Node.js 24.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) untuk fungsi. Versi web tidak memerlukan Python, CUDA, instalasi paket npm, atau proses pelatihan pada server.
+2. Di Vercel, pilih preset **Other** dan biarkan **Root Directory** di akar repositori (`./`), bukan `dashboard`. [Konfigurasi](vercel.json) sudah mengatur instalasi `npm ci --prefix dashboard`, build `npm run build --prefix dashboard`, dan **Output Directory** `site`, jadi isian build di formulir tidak perlu diubah. Pilih [Node.js 24.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) untuk fungsi. Versi web hanya membangun dashboard Vite dan tidak memerlukan Python, CUDA, atau proses pelatihan pada server.
 3. Untuk jalur Git, impor repositori yang telah diperiksa melalui **Add New → Project**. Periksa tim, direktori akar, dan pengaturan proyek. Impor dapat membuat deployment produksi. Gunakan jalur CLI berikut untuk membuat pratinjau terlebih dahulu.
 4. Untuk jalur CLI, gunakan Vercel CLI yang telah terpasang dan terautentikasi. Setelah siap mengunggah paket, jalankan perintah berikut dari direktori yang berisi `vercel.json`. Saat memilih proyek, pastikan nama dan akun tujuan benar.
 
@@ -56,9 +56,9 @@ Atur variabel berikut pada peladen Vercel produksi. Simpan kredensial sebagai ra
 
 | Nama | Nilai |
 |---|---|
-| SELA_VARIANT | J untuk model pengayaan terarah |
-| SELA_SPACE | Origin HTTPS resmi dari aplikasi Gradio dengan akhiran .hf.space tanpa jalur |
-| SELA_PRIVATE | 1 agar opsi daring tetap tersembunyi saat kunci belum tersedia |
+| MILKTEA_VARIANT | J untuk model pengayaan terarah |
+| MILKTEA_SPACE | Origin HTTPS resmi dari aplikasi Gradio dengan akhiran .hf.space tanpa jalur |
+| MILKTEA_SPACE_PRIVATE | 1 agar opsi daring tetap tersembunyi saat kunci belum tersedia |
 | HF_SPACE_READ_TOKEN | Akses baca terbatas hanya ke Space ini |
 
 Setelah deployment, GET /api/infer memeriksa kelengkapan konfigurasi. Lakukan pula uji prediksi dari formulir karena konfigurasi lengkap belum menjamin ketersediaan GPU. Tombol M11 daring memerlukan persetujuan untuk setiap pengiriman. POST /api/infer menerima teks dan persetujuan, memanggil /gradio_api/call/predict dan memeriksa enam keadaan dalam hasil. Jika antrean gagal, gunakan M02 secara manual. Statistik tambahan berasal dari site/extensions.json. Akses ke Supabase tetap terpisah.
@@ -67,9 +67,9 @@ Setelah deployment, GET /api/infer memeriksa kelengkapan konfigurasi. Lakukan pu
 
 - Buka halaman utama dan uji kalimat “Tehnya enak, tetapi pelayanannya lambat.” Pastikan enam aspek muncul dan halaman perbandingan memuat sebelas model. Pada mode M02, periksa bahwa teks masukan tidak dikirim dalam permintaan.
 - Buka `/api/results`. Respons yang sesuai berstatus 200, berisi 11 baris `summary` dan 66 baris `aspects`. Nilai `source = supabase` memastikan pembacaan basis data berhasil. Nilai `bundled` berarti aplikasi menyajikan salinan bawaan, termasuk ketika permintaan ke Supabase gagal, melebihi 3,5 detik, atau mengembalikan data yang tidak sesuai. Periksa alamat, kunci, RLS, dan isi baris bila mengharapkan data Supabase. Cache bersama untuk respons Supabase berlaku hingga 60 detik.
-- Bila halaman terbuka tetapi API menghasilkan 404, periksa ulang direktori akar dan keberadaan `api/results.js`. Bila grafik, prediksi, atau gelas 3D tidak muncul, periksa respons untuk `/app.js`, `/svm.mjs`, `/assets/svm.json`, dan `/assets/sela.glb`. Berkas tersebut harus berasal dari situs yang sama.
+- Bila halaman terbuka tetapi API menghasilkan 404, periksa ulang direktori akar dan keberadaan `api/results.js`. Bila grafik, prediksi, atau gelas 3D tidak muncul, periksa log build Vercel serta respons untuk bundel di `/app/`, `/svm.mjs`, `/assets/svm.json`, dan `/assets/milktea.glb`. Berkas tersebut harus berasal dari situs yang sama.
 - Bila versi baru bermasalah, pilih deployment terakhir yang sudah diperiksa di Vercel. Pemulihan situs tidak mengubah isi Supabase. Untuk mengembalikan angka sebelumnya, gunakan salinan CSV agregat yang sesuai dan ulangi pengisian pada proyek yang benar.
 
 ## Dokumentasi resmi
 
-Setelan situs mengikuti [konfigurasi Vercel](https://vercel.com/docs/project-configuration/vercel-json), [aplikasi statis tanpa build](https://vercel.com/docs/builds), [fungsi Node.js](https://vercel.com/docs/functions/runtimes/node-js), [pengecualian berkas](https://vercel.com/docs/deployments/vercel-ignore), [alur CLI](https://vercel.com/docs/projects/deploy-from-cli), dan [variabel lingkungan](https://vercel.com/docs/environment-variables/managing-environment-variables). Akses basis data mengikuti [jenis kunci Supabase](https://supabase.com/docs/guides/getting-started/api-keys) dan [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security).
+Setelan situs mengikuti [konfigurasi Vercel](https://vercel.com/docs/project-configuration/vercel-json), [proses build](https://vercel.com/docs/builds), [fungsi Node.js](https://vercel.com/docs/functions/runtimes/node-js), [pengecualian berkas](https://vercel.com/docs/deployments/vercel-ignore), [alur CLI](https://vercel.com/docs/projects/deploy-from-cli), dan [variabel lingkungan](https://vercel.com/docs/environment-variables/managing-environment-variables). Akses basis data mengikuti [jenis kunci Supabase](https://supabase.com/docs/guides/getting-started/api-keys) dan [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security).

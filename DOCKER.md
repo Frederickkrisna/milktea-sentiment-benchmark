@@ -1,6 +1,6 @@
 # Menjalankan Milktea Sentiment Benchmark di Docker
 
-Jalankan perintah dari direktori yang berisi `compose.yaml` menggunakan Docker Compose dan kontainer Linux. Setiap anggota tim dapat membangun lingkungan sendiri. Gunakan layanan `sela` untuk mencoba M02 dengan data sintetis atau melatih M01–M05. Pilih `full` untuk memakai seluruh M01–M11 pada CPU.
+Jalankan perintah dari direktori yang berisi `compose.yaml` menggunakan Docker Compose dan kontainer Linux. Setiap anggota tim dapat membangun lingkungan sendiri. Gunakan layanan `milktea` untuk mencoba M02 dengan data sintetis atau melatih M01–M05. Pilih `full` untuk memakai seluruh M01–M11 pada CPU.
 
 ## Jika model tim sudah tersedia
 
@@ -17,7 +17,7 @@ Ikuti langkah 1. Tempatkan hanya hasil pelatihan tepercaya yang diizinkan untuk 
 docker compose up --build full
 ~~~
 
-Buka [halaman lokal](http://127.0.0.1:8893/), pilih **Semua model siap**, lalu tekan **Bandingkan model**. M06–M09 akan mengambil pengode pralatih saat cache masih kosong. M10 dan M11 memuat pengode dari folder masing-masing. Untuk memakai M01–M05 saja, gunakan `docker compose up --build sela`.
+Buka [halaman lokal](http://127.0.0.1:8893/), pilih **Semua model siap**, lalu tekan **Bandingkan model**. M06–M09 akan mengambil pengode pralatih saat cache masih kosong. M10 dan M11 memuat pengode dari folder masing-masing. Untuk memakai M01–M05 saja, gunakan `docker compose up --build milktea`.
 
 ## 1. Siapkan folder lokal
 
@@ -31,7 +31,7 @@ Di Linux atau macOS, buat direktori tersebut sebagai pemilik berkas. Sesuaikan p
 
 ```sh
 mkdir -p data private
-export SELA_UID="$(id -u)" SELA_GID="$(id -g)"
+export MILKTEA_UID="$(id -u)" MILKTEA_GID="$(id -g)"
 ```
 
 Jika memakai Windows, pastikan lokasi proyek dan penyimpanan disk Docker Desktop berada di drive dengan ruang cukup. Penyimpanan image dan cache build Docker diatur terpisah dari lokasi proyek.
@@ -39,9 +39,9 @@ Jika memakai Windows, pastikan lokasi proyek dan penyimpanan disk Docker Desktop
 ## 2. Coba M02 tanpa data penelitian
 
 ```sh
-docker compose build sela
-docker compose run --rm sela list
-docker compose run --rm sela demo
+docker compose build milktea
+docker compose run --rm milktea list
+docker compose run --rm milktea demo
 ```
 
 Demo memeriksa alur klasifikasi dengan contoh sintetis. Nilai hasil penelitian berasal dari validasi silang pada data anotasi.
@@ -51,9 +51,9 @@ Demo memeriksa alur klasifikasi dengan contoh sintetis. Nilai hasil penelitian b
 Simpan salinan CSV anotasi gabungan yang sah sebagai `data/anotasi.csv`. Format kolom mengikuti [README](README.md). Mount `/data` hanya dapat dibaca.
 
 ```sh
-docker compose run --rm sela train M02 --csv /data/anotasi.csv
-docker compose run --rm sela predict M02 "Tehnya enak tapi pelayanannya lama."
-docker compose up sela
+docker compose run --rm milktea train M02 --csv /data/anotasi.csv
+docker compose run --rm milktea predict M02 "Tehnya enak tapi pelayanannya lama."
+docker compose up milktea
 ```
 
 Buka [halaman lokal](http://127.0.0.1:8893/) di komputer yang menjalankan Docker. Masukkan ulasan, lalu pilih satu model atau bandingkan semua model yang siap. Layanan menjalankan model secara bergiliran. Jika Anda menghentikan perbandingan, hasil yang sudah muncul tetap terlihat. Compose membatasi port ke alamat lokal komputer tersebut. Tekan Ctrl+C untuk berhenti. Gunakan satu layanan pada port 8893 dalam satu waktu.
@@ -87,11 +87,11 @@ Kolom `text` menerima 1–3.000 karakter. Layanan hanya membuka antarmuka lokal.
 | Folder komputer | Lokasi kontainer | Fungsi |
 |---|---|---|
 | `./data` | `/data` | CSV masukan, hanya baca |
-| `./private/models` | `/app/private/models` | Model hasil pelatihan, diatur oleh `SELA_MODELS` |
+| `./private/models` | `/app/private/models` | Model hasil pelatihan, diatur oleh `MILKTEA_MODELS` |
 | `./private/hf` | `/app/private/hf` | Cache model dasar, diatur oleh `HF_HOME` |
 
 `--rm` menghapus kontainer setelah proses selesai. Dua direktori di bawah `private` tetap tersedia untuk kedua layanan. Hindari pelatihan serentak ke folder model yang sama. Gunakan hanya berkas model dari sumber tepercaya, terutama berkas Joblib.
 
 Konteks build hanya mengizinkan lima skrip Python, `local.html`, dan `requirements.txt` sebagai masukan aplikasi. Compose tidak meneruskan token Hugging Face dari akun komputer. Simpan data, kredensial dan model di luar berkas yang dibagikan melalui Git.
 
-Untuk memeriksa definisi kedua layanan tanpa melatih model, jalankan `docker compose --profile full config --quiet`. Jika muncul kesalahan izin pada Linux, periksa pemilik direktori `private` dan nilai `SELA_UID` serta `SELA_GID`. Bila kode atau dependensi berubah, bangun ulang layanan terkait.
+Untuk memeriksa definisi kedua layanan tanpa melatih model, jalankan `docker compose --profile full config --quiet`. Jika muncul kesalahan izin pada Linux, periksa pemilik direktori `private` dan nilai `MILKTEA_UID` serta `MILKTEA_GID`. Bila kode atau dependensi berubah, bangun ulang layanan terkait.

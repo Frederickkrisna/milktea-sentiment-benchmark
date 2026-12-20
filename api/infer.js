@@ -1,7 +1,7 @@
 // ZeroGPU inference proxy. No client-supplied URLs, tokens or persistent review data.
 'use strict'
 
-const VARIANT = (process.env.SELA_VARIANT || 'C').trim().toUpperCase()
+const VARIANT = (process.env.MILKTEA_VARIANT || 'C').trim().toUpperCase()
 const SETTINGS = new Map([['C','calibrated'],['H','prototype'],['J','augment']])
 const MODEL = 'M11 IndoBERT P2 + AspectGate (' + (SETTINGS.has(VARIANT) ? VARIANT : 'C') + ')'
 const ASPECTS = ['rasa_produk', 'harga_nilai', 'pelayanan', 'tempat_suasana',
@@ -13,10 +13,10 @@ let active = 0
 
 function configuration() {
   if (!SETTINGS.has(VARIANT)) return null
-  const origin = (process.env.SELA_SPACE || '').trim().replace(/\/$/, '')
+  const origin = (process.env.MILKTEA_SPACE || '').trim().replace(/\/$/, '')
   if (!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.hf\.space$/.test(origin)) return null
   const token = (process.env.HF_SPACE_READ_TOKEN || '').trim()
-  if (process.env.SELA_PRIVATE === '1' && !token) return null
+  if (process.env.MILKTEA_SPACE_PRIVATE === '1' && !token) return null
   if (token && !/^hf_[A-Za-z0-9_-]+$/.test(token)) return null
   return {
     endpoint: origin + '/gradio_api/call/predict',

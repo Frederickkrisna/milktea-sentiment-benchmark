@@ -34,7 +34,7 @@ export function Cup() {
       ) : (
         <img
           className="cup__poster"
-          src="/assets/sela.png"
+          src="/assets/milktea.png"
           alt="Gelas teh susu dengan es dan mutiara tapioka"
           fetchPriority="high"
           onError={() => setPosterMissing(true)}

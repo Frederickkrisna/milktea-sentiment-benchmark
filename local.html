@@ -83,9 +83,9 @@ td span{font-size:.82rem;font-weight:600;border-radius:1rem;padding:.25rem .55re
   <aside id="setup" hidden>
     <h2>Latih model pertama</h2>
     <p>Simpan data anotasi tim di <code>data/anotasi.csv</code>. Buka terminal kedua di folder proyek, lalu jalankan perintah berikut.</p>
-    <pre><code>docker compose run --rm sela train M02 --csv /data/anotasi.csv</code></pre>
+    <pre><code>docker compose run --rm milktea train M02 --csv /data/anotasi.csv</code></pre>
     <p>Setelah selesai, pilih <b>Muat ulang</b>. Untuk M06–M11, gunakan layanan <code>full</code>.</p>
-    <p>Tanpa CSV, jalankan <code>docker compose run --rm sela demo</code> untuk uji sintetis di terminal. Demo ini tidak menyimpan model.</p>
+    <p>Tanpa CSV, jalankan <code>docker compose run --rm milktea demo</code> untuk uji sintetis di terminal. Demo ini tidak menyimpan model.</p>
   </aside>
   <section id="results" hidden>
     <h2>Sentimen per aspek</h2>

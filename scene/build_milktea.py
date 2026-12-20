@@ -1,5 +1,5 @@
-"""Original Sela milk tea for the local Three.js viewer.
-Blender 5.1: blender -b --factory-startup -P build_sela.py
+"""Milk tea cup for the local Three.js viewer.
+Blender 5.1: blender -b --factory-startup -P build_milktea.py
 Append -- --preview path.png to render a small CPU preview after export.
 No downloaded textures, fonts or assets are needed.
 """
@@ -63,8 +63,8 @@ straw= mat('15 Straw • tea green','0F4637',.29)
 tube = mat('16 Straw • inner wall','08231C',.54)
 sleeve=mat('17 Natural paper','FFF0CF',.84)
 edge=mat('18 Pressed paper edge','DCAA68',.57)
-ink =mat('19 Sela • forest ink','104839',.54)
-leaf=mat('20 Sela • sage ink','5D8347',.55)
+ink =mat('19 Milktea • forest ink','104839',.54)
+leaf=mat('20 Milktea • sage ink','5D8347',.55)
 glint=mat('21 Water highlights','FFFDF0',.22,.72)
 milk=mat('22 Milk at the glass','E7A45C',.35,.155)
 base=mat('23 Milk tea base','C97A39',.38)
@@ -260,7 +260,7 @@ lathe(sleeve,[(wall(low)+.003,low+.021),(wall(low)+.004,low),(wall(low)+.015,low
 for z in (low+.055,high-.055):
     ring(edge,wall(z)+.031,z,.0028,.004,104,5)
 
-# Custom, hand-drawn wordmark and two botanical leaves. Coordinates are in
+# Two botanical leaves on the sleeve. Coordinates are in
 # the plane of the paper before wrapping each stroke on the curved sleeve.
 def wrap(x,z,offset=.038):
     r=wall(z)+offset
@@ -293,21 +293,6 @@ def stroke(m,pts,r,offset=.038,cap=True):
             rr=r(raw) if callable(r) else r
             vs=[wrap(x,z,offset)]+[wrap(x+rr*cos(tau*i/14),z+rr*sin(tau*i/14),offset) for i in range(14)]
             add(m,vs,[(0,i+1,(i+1)%14+1) for i in range(14)])
-
-def brand(pts,width):
-    stroke(ink,[(x*1.03,z+1.11) for x,z in pts],width)
-
-brand(bezier((-.291,.372),((-.350,.437),(-.517,.424),(-.520,.312)),
-              ((-.525,.206),(-.297,.239),(-.287,.121)),
-              ((-.272,-.002),(-.461,-.037),(-.551,.055))),.035)
-brand(bezier((.015,.148),((.012,.312),(-.209,.320),(-.214,.155)),
-              ((-.226,-.001),(-.067,-.046),(.014,.039))),.032)
-brand(bezier((-.205,.14),((-.124,.14),(-.029,.147),(.013,.148))),.025)
-brand(bezier((.119,.428),((.119,.324),(.118,.197),(.118,.105)),
-              ((.118,.042),(.125,.004),(.173,.004))),.036)
-brand(bezier((.492,.146),((.487,.310),(.259,.314),(.249,.149)),
-              ((.241,-.031),(.462,-.051),(.492,.093))),.034)
-brand(bezier((.495,.265),((.495,.191),(.494,.10),(.495,.01))),.034)
 
 def blade(m,base,path1,path2):
     left=bezier(base,path1,n=15); right=bezier(base,path2,n=15)
@@ -387,12 +372,12 @@ for material,(vs,fs,cs) in batch.items():
     mesh_object(material.name,vs,fs,material,cs)
 
 # One mesh per material. No camera, world or lighting is embedded in the GLB.
-bpy.ops.export_scene.gltf(filepath=str(ROOT/'sela.glb'), export_format='GLB',
+bpy.ops.export_scene.gltf(filepath=str(ROOT/'milktea.glb'), export_format='GLB',
                           export_yup=True,export_apply=True,export_texcoords=False,
                           export_tangents=False,export_normals=True,export_vertex_color='ACTIVE',
                           export_materials='EXPORT',export_cameras=False,export_lights=False,
                           export_animations=False, export_extras=False,export_draco_mesh_compression_enable=False)
-print('Exported', (ROOT/'sela.glb').stat().st_size,'bytes')
+print('Exported', (ROOT/'milktea.glb').stat().st_size,'bytes')
 if '--preview' in sys.argv:
     # Cycles renders both sides unless a shader explicitly culls them.
     # Match glTF's single-sided interior lining for the transparent poster.

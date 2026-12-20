@@ -27,7 +27,7 @@
       ]
     },
     {
-      "source": "/assets/sela.glb",
+      "source": "/assets/milktea.glb",
       "headers": [
         { "key": "Content-Type", "value": "model/gltf-binary" }
       ]

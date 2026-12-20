@@ -61,8 +61,8 @@ class SiteTest(unittest.TestCase):
             self.assertEqual(code,200)
             self.assertEqual(body,path.read_bytes())
         self.assertEqual(self.fetch("/")[1],(SITE/"index.html").read_bytes())
-        if (ROOT/'scene/sela.glb').is_file():
-            self.assertEqual((SITE/'assets/sela.glb').read_bytes(),(ROOT/'scene/sela.glb').read_bytes())
+        if (ROOT/'scene/milktea.glb').is_file():
+            self.assertEqual((SITE/'assets/milktea.glb').read_bytes(),(ROOT/'scene/milktea.glb').read_bytes())
         self.assertIn('summary',json.loads((SITE/'aggregate.json').read_bytes()))
 
     def test_private_paths(self):

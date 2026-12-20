@@ -1,5 +1,5 @@
 x-runtime: &runtime
-  user: "${SELA_UID:-1000}:${SELA_GID:-1000}"
+  user: "${MILKTEA_UID:-1000}:${MILKTEA_GID:-1000}"
   command: ["serve", "--host", "0.0.0.0", "--port", "8893"]
   init: true
   read_only: true
@@ -11,14 +11,14 @@ x-runtime: &runtime
   ports:
     - "127.0.0.1:8893:8893"
   environment:
-    SELA_MODELS: /app/private/models
+    MILKTEA_MODELS: /app/private/models
     HF_HOME: /app/private/hf
   volumes:
     - ./data:/data:ro
     - ./private:/app/private
 
 services:
-  sela:
+  milktea:
     <<: *runtime
     build:
       context: .

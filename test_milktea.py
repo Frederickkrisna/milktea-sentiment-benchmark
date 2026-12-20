@@ -38,20 +38,20 @@ def synthetic_csv(path):
                                 ["product_confirmed", *votes] * 3)
 
 
-class TestSelaCLI(unittest.TestCase):
+class TestMilkteaCLI(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(dir=ROOT, prefix="test-sela-")
+        tmp = tempfile.TemporaryDirectory(dir=ROOT, prefix="test-milktea-")
         self.addCleanup(tmp.cleanup)
         self.work = Path(tmp.name)
         self.models = self.work / "models"
-        self.env = dict(os.environ, SELA_MODELS=str(self.models),
+        self.env = dict(os.environ, MILKTEA_MODELS=str(self.models),
                         HF_HOME=str(self.work / "hf"), HF_HUB_OFFLINE="1",
                         PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1",
                         TEMP=tmp.name, TMP=tmp.name, TMPDIR=tmp.name)
 
     def cli(self, *args, success=True):
         result = subprocess.run(
-            [sys.executable, str(ROOT / "sela.py"), *args], cwd=ROOT,
+            [sys.executable, str(ROOT / "milktea.py"), *args], cwd=ROOT,
             env=self.env, capture_output=True, encoding="utf-8", timeout=90,
         )
         if success:
