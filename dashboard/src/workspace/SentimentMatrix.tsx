@@ -31,7 +31,7 @@ function readableOn(rgb: number[]) {
   const l = luminance(rgb)
   const onWhite = 1.05 / (l + 0.05)
   const onInk = (l + 0.05) / (INK + 0.05)
-  if (Math.max(onWhite, onInk) >= 4.5) return onWhite >= onInk ? '#ffffff' : '#18181b'
+  if (Math.max(onWhite, onInk) >= 4.5) return onWhite >= onInk ? '#ffffff' : '#2b1a12'
   return onWhite >= (l + 0.05) / 0.05 ? '#ffffff' : '#000000'
 }
 

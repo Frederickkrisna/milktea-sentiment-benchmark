@@ -68,7 +68,7 @@ Unduhan publik berisi kode, dependensi terkunci untuk dasbor, dan hasil agregat.
 python scripts/verify_results.py
 ~~~
 
-Untuk menjalankan dasbor lokal, bangun dasbor Vite ke folder `site` terlebih dahulu. Gelas 3D bersifat opsional dan perlu dirender dengan Blender (lihat [Memperbarui dan menguji situs](#memperbarui-dan-menguji-situs)). Tanpa model tersebut, dasbor menampilkan ilustrasi gelas. Di Windows, cache npm dapat diarahkan ke volume lain bila ruang C: terbatas.
+Untuk menjalankan dasbor lokal, bangun dasbor Vite ke folder `site` terlebih dahulu. Gelas 3D digambar langsung oleh Three.js di peramban, tanpa berkas model. Di Windows, cache npm dapat diarahkan ke volume lain bila ruang C: terbatas.
 
 ~~~powershell
 $env:npm_config_cache = 'D:\cache\npm'
@@ -157,7 +157,7 @@ Waktu latih mencakup pembentukan fitur tanpa waktu muat awal. Waktu inferensi ad
 
 Ketik ulasan atau pilih contoh, lalu gunakan tombol Analisis ulasan. M02 dijalankan di peramban. Pada komputer penelitian, M10 dan M11 dapat dipanggil dari layanan loopback Python. Setelan awal dasbor adalah M02. M11 di tabel peringkat menggunakan E. Angka evaluasi berasal dari data uji pada lima lipatan yang sama. Contoh pada formulir hanya untuk demonstrasi.
 
-Tombol Aduk boba menggerakkan isi gelas. Klik gelas atau Putar 360° untuk melihat seluruh sisinya. Geser secara mendatar untuk memutar gelas. Ketika tombol putar mendapat fokus, panah kiri dan kanan memutar gelas dan Home mengembalikannya ke depan. Gerak berhenti saat bagian ini tidak terlihat atau pengguna mengaktifkan pengurangan gerak. Gelas 3D dan tombolnya hanya muncul bila `site/assets/milktea.glb` sudah dirender. Jika model belum tersedia atau WebGL 2 tidak didukung, halaman memakai gambar `site/assets/milktea.png` atau ilustrasi gelas.
+Tombol Aduk boba menggerakkan isi gelas. Klik gelas atau Putar 360° untuk melihat seluruh sisinya. Geser secara mendatar untuk memutar gelas. Ketika tombol putar mendapat fokus, panah kiri dan kanan memutar gelas dan Home mengembalikannya ke depan. Gerak berhenti saat bagian ini tidak terlihat atau pengguna mengaktifkan pengurangan gerak. Setelah analisis, gelas ikut teraduk dan aspek yang disebut muncul sebagai label di sampingnya. Gelas 3D dibangun langsung dengan Three.js, jadi tidak perlu berkas model. Jika WebGL tidak didukung, halaman menampilkan ilustrasi gelas tanpa tombol kontrol.
 
 | Tampilan | Cara menelusuri hasil |
 |---|---|
@@ -183,7 +183,7 @@ python scripts/test_site.py
 
 Opsi --check membandingkan seluruh keputusan Python dengan JavaScript melalui aliran masukan lokal ke Node.js. Pada korpus ini 10.356 keputusan identik termasuk sel yang tidak dipakai pada evaluasi. Uji kesetaraan tersebut berbeda dari validasi silang. Skrip pengisian basis data hanya mengirim ringkasan jika dipanggil dengan --push dan variabel lingkungan terkait.
 
-Untuk mengubah tampilan, sunting berkas di `dashboard/src`, lalu bangun ulang. Ringkasan struktur dan perintahnya ada di [README dasbor](dashboard/README.md). Three.js, Apache ECharts, dan font Geist dibundel ke situs sendiri. Lisensi aset ada di site/assets.
+Untuk mengubah tampilan, sunting berkas di `dashboard/src`, lalu bangun ulang. Ringkasan struktur dan perintahnya ada di [README dasbor](dashboard/README.md). Three.js, Apache ECharts, serta font Onest, Bricolage Grotesque, dan Geist Mono dibundel ke situs sendiri. Lisensi aset ada di site/assets.
 
 ~~~powershell
 npm ci --prefix dashboard
@@ -192,7 +192,7 @@ npm run lint --prefix dashboard
 npm run build --prefix dashboard
 ~~~
 
-Blender 5.1 dapat membuat model gelas 3D dengan perintah berikut dari akar repositori. Ganti nama program dengan lokasi Blender jika diperlukan. Tambahkan `-- --preview site/assets/milktea.png` untuk sekaligus membuat gambar cadangan. Kedua berkas ikut masuk Git agar Vercel dapat menyajikannya.
+Dasbor tidak memerlukan model Blender. Skrip lama tetap disertakan bila ingin membuat model gelas sendiri. Blender 5.1 dapat membuat model dengan perintah berikut dari akar repositori. Ganti nama program dengan lokasi Blender jika diperlukan. Tambahkan `-- --preview site/assets/milktea.png` untuk sekaligus membuat gambar cadangan. Kedua berkas ikut masuk Git agar Vercel dapat menyajikannya.
 
 ~~~powershell
 blender -b --factory-startup -P scene/build_milktea.py
@@ -224,17 +224,17 @@ npm run build --prefix dashboard
 | `scripts/` | `seed_results`, `verify_results`, `export_svm`, `check_svm`, `test_site` |
 | `huggingface/` | Space Gradio untuk M11 daring |
 | `supabase/` | Migrasi SQL dan panduan basis data |
-| `scene/` | Skrip Blender untuk gelas 3D |
+| `scene/` | Skrip Blender untuk model gelas (opsional, tidak dipakai dasbor) |
 | `local.html` | Halaman perbandingan 11 model untuk `milktea.py serve` |
 
 ## Perbedaan dari versi asli
 
 - Dasbor `site/index.html`, `site/app.js`, `site/style.css`, dan folder `client/` digantikan oleh `dashboard/` (Vite, React, TypeScript). Data, tampilan, kontrol, teks, dan perhitungan tetap sama. Tata letak, tipografi, warna, dan gerak dirancang ulang.
 - Hasil build dasbor tidak lagi disimpan di Git. Vercel membangunnya saat deploy melalui `vercel.json`.
-- `site/svm.mjs` tetap satu sumber untuk prediksi M02 di peramban dan untuk `scripts/export_svm.py --check`. Skrip tampilan gelas 3D dipakai apa adanya.
+- `site/svm.mjs` tetap satu sumber untuk prediksi M02 di peramban dan untuk `scripts/export_svm.py --check`. Gelas 3D kini dibangun ulang dalam kode (`dashboard/src/tester/scene.js`) dengan kontrol yang sama: Aduk boba, Putar 360°, ketuk atau seret gelas, panah dan Home pada tombol putar.
 - Seluruh nama proyek lama diganti menjadi Milktea Sentiment Benchmark, termasuk di tingkat kode: CLI `milktea.py`, pengujian `test_milktea.py`, layanan Docker `milktea`, `site/milktea.svg`, dan `scene/build_milktea.py`.
 - Variabel lingkungan berganti nama: `MILKTEA_MODELS`, `MILKTEA_UID`, `MILKTEA_GID`, `MILKTEA_VARIANT`, `MILKTEA_SPACE`, dan `MILKTEA_SPACE_PRIVATE` (sebelumnya penanda privat Space). Perilakunya tetap sama.
-- Gelas 3D tidak lagi diunduh dari situs asli. `scripts/prepare_visuals.py` dihapus dan wordmark pada skrip Blender diganti dengan daun saja. Tanpa render baru, dasbor menampilkan ilustrasi gelas.
+- Gelas 3D tidak lagi diunduh dari situs asli. `scripts/prepare_visuals.py` dihapus dan wordmark pada skrip Blender diganti dengan daun saja. Dasbor kini menggambar gelas 3D sendiri sehingga tidak bergantung pada render Blender.
 - Ditambahkan `.env.example` sebagai daftar variabel lingkungan.
 
 ## Eksperimen F hingga L

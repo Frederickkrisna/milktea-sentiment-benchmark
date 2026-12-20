@@ -1,6 +1,8 @@
 .workspace {
   animation: workspace-in var(--duration-slow) var(--ease-out) backwards;
   display: grid;
+  /* One shrinkable column: the max-content tab row must never widen the page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 
@@ -11,62 +13,80 @@
   top: var(--header-height);
   z-index: 10;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   padding-block: var(--space-3) var(--space-4);
   background: var(--canvas);
-  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 var(--line);
 }
 
 .tabs {
   position: relative;
   display: flex;
-  gap: var(--space-1);
+  width: max-content;
+  max-width: 100%;
+  gap: 2px;
+  padding: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  border-bottom: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .tabs::-webkit-scrollbar {
   display: none;
 }
 
-.tabs [role='tab'] {
+.tabs [role='tab'],
+.tabs__active span {
   flex: none;
-  height: 40px;
-  padding-inline: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding-inline: 16px;
   border: 0;
+  border-radius: var(--radius-pill);
   background: none;
   font-size: var(--text-base);
   font-weight: 500;
-  color: var(--ink-3);
-  transition: color var(--duration-fast) var(--ease-out);
+  white-space: nowrap;
 }
 
-.tabs [role='tab'][aria-selected='true'] {
-  color: var(--ink);
+.tabs [role='tab'] {
+  color: var(--ink-2);
+  transition:
+    color var(--duration-fast) ease,
+    transform var(--duration-fast) var(--ease-out);
 }
 
-@media (hover: hover) {
+.tabs [role='tab']:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
   .tabs [role='tab']:hover {
     color: var(--ink);
   }
 }
 
 .tabs [role='tab']:focus-visible {
-  border-radius: var(--radius-sm);
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-/* A 1px bar scaled to the active tab: moves with transform only. */
-.tabs__indicator {
+/* The dark copy of the row, clipped to the active tab. */
+.tabs__active {
   position: absolute;
-  left: 0;
-  bottom: -1px;
-  width: 1px;
-  height: 2px;
-  background: var(--accent);
-  transform-origin: left center;
-  transition: transform var(--duration-slow) var(--ease-out);
+  inset: 0;
+  display: flex;
+  gap: 2px;
+  width: max-content;
+  min-width: 100%;
+  padding: 4px;
+  background: var(--primary);
+  color: var(--ink-inverse);
+  clip-path: inset(4px 100% 4px 0 round 999px);
+  transition: clip-path var(--duration-slow) var(--ease-out);
   pointer-events: none;
 }
 
@@ -96,9 +116,9 @@
 .tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--line);
+  padding-block: var(--space-2);
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background: var(--hero);
 }
 
 .tile {
@@ -109,19 +129,21 @@
 }
 
 .tile + .tile {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid rgb(43 26 18 / 0.12);
 }
 
 .tile dt {
-  font-size: var(--text-xs);
-  color: var(--ink-3);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
   overflow-wrap: anywhere;
 }
 
 .tile dd {
-  font-size: var(--text-lg);
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
   color: var(--ink);
 }
 
@@ -138,10 +160,11 @@
   display: grid;
   gap: var(--space-4);
   min-width: 0;
-  padding: var(--space-5);
+  padding: var(--space-6);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
+  box-shadow: 0 1px 2px rgb(43 26 18 / 0.04);
 }
 
 .figure figcaption {
@@ -150,7 +173,8 @@
 }
 
 .figure h3 {
-  font-size: var(--text-md);
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
 }
 
 .figure figcaption p {
@@ -236,7 +260,7 @@
 .matrix__cell {
   border: 0;
   border-radius: var(--radius-sm);
-  font-family: var(--font-mono);
+  font-weight: 500;
   font-size: var(--text-sm);
   transition: transform var(--duration-fast) var(--ease-out);
 }
@@ -278,7 +302,8 @@
 }
 
 .table-block h3 {
-  font-size: var(--text-md);
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
 }
 
 .table-block__head p {
@@ -358,13 +383,12 @@
 }
 
 .data-table td {
-  padding: 10px var(--space-4);
-  font-family: var(--font-mono);
+  padding: 12px var(--space-4);
   color: var(--ink-2);
 }
 
 .data-table thead th {
-  background: var(--surface-sunken);
+  background: var(--hero);
   font-weight: 500;
 }
 
@@ -427,9 +451,9 @@
   background: var(--accent-soft);
 }
 
-.data-table tbody tr.is-active th {
+.data-table tbody tr.is-active > * {
+  font-weight: 600;
   color: var(--accent-strong);
-  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 /* Explanation -------------------------------------------------------------- */
@@ -489,10 +513,10 @@
     border-left: 0;
   }
   .tile:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
+    border-top: 1px solid rgb(43 26 18 / 0.12);
   }
   .tile dd {
-    font-size: var(--text-md);
+    font-size: var(--text-lg);
   }
   .workspace__toolbar {
     position: static;
@@ -518,7 +542,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tabs__indicator,
+  .tabs__active,
   .explain summary::before,
   .matrix__cell {
     transition: none;

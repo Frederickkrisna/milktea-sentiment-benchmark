@@ -3,14 +3,28 @@
   top: 0;
   z-index: 20;
   height: var(--header-height);
-  background: var(--canvas);
-  border-bottom: 1px solid var(--line);
+  background: var(--hero);
+  box-shadow: 0 1px 0 transparent;
+}
+
+/* Once the page scrolls, a hairline separates the header from what passes under it. */
+@supports (animation-timeline: scroll()) {
+  .site-header {
+    animation: header-line linear both;
+    animation-timeline: scroll();
+    animation-range: 0 48px;
+  }
+  @keyframes header-line {
+    to {
+      box-shadow: 0 1px 0 var(--line-strong);
+    }
+  }
 }
 
 .site-header__row {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-8);
   height: 100%;
 }
 
@@ -18,40 +32,57 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: var(--text-base);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
 .brand img {
   display: block;
-  border-radius: var(--radius-sm);
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .brand:hover img {
+    transform: rotate(-8deg);
+  }
 }
 
 .site-nav {
   display: flex;
-  gap: var(--space-1);
-  margin-right: auto;
+  gap: 2px;
+  margin-inline: auto;
 }
 
 .site-nav a {
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding-inline: 14px;
+  border-radius: var(--radius-pill);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--ink-2);
-  transition: color var(--duration-fast) var(--ease-out);
+  transition:
+    color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .site-nav a:hover {
     color: var(--ink);
+    background: rgb(43 26 18 / 0.06);
   }
 }
 
+.site-nav a:active {
+  background: rgb(43 26 18 / 0.1);
+}
+
 /* On narrow screens the workspace tabs take over navigation. */
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   .site-nav {
     display: none;
   }
@@ -62,8 +93,11 @@
 
 /* Small phones: the guide button keeps its name for screen readers only. */
 @media (max-width: 520px) {
+  .brand span {
+    font-size: var(--text-base);
+  }
   .site-header__guide {
-    width: 32px;
+    width: 36px;
     padding: 0;
   }
   .site-header__guide svg {

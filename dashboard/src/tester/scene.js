@@ -1,362 +1,604 @@
+/**
+ * The milk tea cup, built in code: a clear tapered glass, brown-sugar milk tea
+ * with syrup streaks, tapioca pearls against the wall, a sealing film, a straw
+ * and a paper sleeve. No model file is needed.
+ *
+ * mount(host) renders into `host`, wires its `.stir` and `.rotate` buttons and
+ * the window event from ./events, adds `ready` after the first frame and
+ * returns a function that tears everything down.
+ */
 import {
-  DirectionalLight, DynamicDrawUsage, Group, HemisphereLight, InstancedMesh,
-  MathUtils, Matrix4, NeutralToneMapping,
-  OrthographicCamera, PMREMGenerator, Scene, WebGLRenderer,
-} from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+  CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide,
+  DynamicDrawUsage, Group, HemisphereLight, InstancedMesh, LatheGeometry, MathUtils, Matrix4,
+  Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping,
+  PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SphereGeometry, SRGBColorSpace,
+  TorusGeometry, Vector2, Vector3, WebGLRenderer,
+} from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { PREDICTED } from './events'
 
-const turn = Math.PI * 2;
-const rad = MathUtils.degToRad;
-const limit = MathUtils.clamp;
+const TURN = Math.PI * 2
+const clamp = MathUtils.clamp
 
-// A tapered glass has a strong rim at grazing angles. The strip lights
-// reflect in view space, so their highlights do not turn with the label.
-function glass(material) {
-  material.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
-      float rim = pow(1.0-clamp(abs(normal.z),0.0,1.0),2.3);
-      float bands = 1.0-smoothstep(.014,.070,abs(normal.x+.78));
-      bands += .75*(1.0-smoothstep(.005,.036,abs(normal.x-.86)));
-      outgoingLight = mix(outgoingLight,vec3(1.27,1.25,1.11),clamp(.66*rim+.75*bands,0.0,1.0));
-      diffuseColor.a = min(.85,diffuseColor.a+.60*rim+.23*bands);
-      #include <opaque_fragment>
-    `);
-  };
+// Glass profile: radius grows linearly from the base to the rim.
+const HEIGHT = 2.9
+const BASE = 0.78
+const RIM = 1.0
+const FILL = 2.42
+const radiusAt = y => BASE + (RIM - BASE) * (y / HEIGHT)
+
+const COLORS = {
+  tea: '#2b1a12',
+  sugar: '#6a3212',
+  pearl: '#26120a',
+  foam: '#ead6b6',
+  sleeve: '#f6ead8',
+  disc: '#e9a764',
 }
 
-// Each pearl keeps its own height and angular velocity. We simulate the
-// visible layer against the curved wall and batch the 43 spheres in two draws.
-function tapioca(cup) {
-  const groups = new Map(), pearls = [], matrix = new Matrix4();
-  cup.traverse(node => {
-    if (!node.isMesh || !node.name.startsWith('Pearl-')) return;
-    if (!groups.has(node.material)) groups.set(node.material, []);
-    groups.get(node.material).push(node);
-  });
-  const batches = [];
-  for (const [material, nodes] of groups) {
-    const batch = new InstancedMesh(nodes[0].geometry, material, nodes.length);
-    batch.instanceMatrix.setUsage(DynamicDrawUsage);
-    batch.frustumCulled = false;
-    cup.add(batch);
-    batches.push(batch);
-    nodes.forEach((node, index) => {
-      const { x, y, z } = node.position;
-      const a = Math.atan2(x, z), r = node.scale.x;
-      pearls.push({ batch, index, a, y, r, a0: a, y0: y, va: 0, vy: 0,
-        inset: Math.max(r + .036, .718 + .106*y - Math.hypot(x, z)) });
-      node.removeFromParent();
-    });
-  }
-  let time = 0, current = 0, stir = 0, speed = 0;
-  function contain(p) {
-    const floor = .083 + p.r, ceiling = 1.025 - p.r;
-    if (p.y < floor || p.y > ceiling) p.vy *= -.16;
-    p.y = limit(p.y, floor, ceiling);
-  }
-  return (elapsed, change, reduced) => {
-    if (!reduced) {
-      speed = limit(speed - 3.2 * change, -4.1, 4.1);
-      stir = Math.min(1, stir + .82 * Math.abs(change));
-      const steps = Math.max(1, Math.ceil(elapsed * 75));
-      const dt = elapsed / steps;
-      for (let k = 0; k < steps; k++) {
-        speed *= Math.exp(-2.85 * dt);
-        current += speed * dt;
-        stir *= Math.exp(-1.63 * dt);
-        time += dt * (2.05 + 4.2 * stir);
-        for (const p of pearls) {
-          const phase = p.a0 * 2 + 5.3 * p.y0;
-          const flow = Math.sin(time + phase);
-          const drift = .13 * Math.sin(time * .74) + (.045 + .1 * stir) * flow;
-          const a = p.a0 + current + drift + speed * (p.y0 - .42) * .19;
-          const y = p.y0 + (.06 + .12 * stir) * Math.sin(time * 1.17 + phase)
-                    + .028 * Math.cos(time * 1.64 + p.a0) + .115 * stir;
-          p.va += (92 * (a - p.a) - 14 * p.va) * dt;
-          p.vy += (112 * (y - p.y) - 12 * p.vy) * dt;
-          p.a += p.va * dt;
-          p.y += p.vy * dt;
-          contain(p);
-        }
-        // Separate neighbors along the cylinder, wrapping around its seam.
-        // Radius .56 is slightly inside all the bead centers.
-        for (let pass = 0; pass < 3; pass++) {
-          for (let i = 0; i < pearls.length; i++) {
-            const p = pearls[i];
-            for (let j = i + 1; j < pearls.length; j++) {
-              const q = pearls[j], dy = q.y - p.y, diameter = p.r + q.r + .002;
-              if (Math.abs(dy) >= diameter) continue;
-              const d = q.a - p.a;
-              const arc = d - turn * Math.round(d / turn);
-              if (Math.abs(arc) > .41) continue;
-              const dx = 1.12 * Math.sin(arc * .5);
-              const distance = Math.sqrt(dx*dx + dy*dy);
-              if (distance >= diameter) continue;
-              const correction = .5 * (diameter - distance) / Math.max(.00001, distance);
-              p.a -= arc * correction;
-              q.a += arc * correction;
-              p.y -= dy * correction;
-              q.y += dy * correction;
-              contain(p);
-              contain(q);
-            }
-          }
-        }
-      }
-    }
-    for (const p of pearls) {
-      const radius = .718 + .106*p.y - p.inset;
-      matrix.makeScale(p.r, p.r, p.r);
-      matrix.setPosition(Math.sin(p.a) * radius, p.y, Math.cos(p.a) * radius);
-      p.batch.setMatrixAt(p.index, matrix);
-    }
-    for (const batch of batches) batch.instanceMatrix.needsUpdate = true;
-    return reduced ? 0 : .022 * speed + .032 * stir * Math.sin(time * 1.8);
-  };
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function canvas(width, height) {
+  const c = document.createElement('canvas')
+  c.width = width
+  c.height = height
+  return [c, c.getContext('2d')]
 }
 
-function studio(scene, renderer) {
-  // A small environment gives the PET and ice broad, soft reflections.
-  const hdr = renderer.extensions.has('EXT_color_buffer_float');
-  scene.add(new HemisphereLight(0xfff7e9, 0xffdfbc, hdr ? 0.65 : 1.85));
-  function lamp(color, intensity, x, y, z) {
-    const light = new DirectionalLight(color, intensity);
-    light.position.set(x, y, z);
-    scene.add(light);
+function texture(c, renderer) {
+  const t = new CanvasTexture(c)
+  t.colorSpace = SRGBColorSpace
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+  return t
+}
+
+/** Milk tea from dark syrup at the base to pale tea at the top, with brown-sugar streaks. */
+function teaTexture(renderer) {
+  const [c, g] = canvas(1024, 1024)
+  const fill = g.createLinearGradient(0, 0, 0, 1024)
+  fill.addColorStop(0, '#e9d1ad')
+  fill.addColorStop(0.32, '#d7b083')
+  fill.addColorStop(0.62, '#b77a47')
+  fill.addColorStop(0.8, '#7d3f19')
+  fill.addColorStop(1, '#4e230c')
+  g.fillStyle = fill
+  g.fillRect(0, 0, 1024, 1024)
+  g.filter = 'blur(11px)'
+  let seed = 7
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  for (let i = 0; i < 16; i++) {
+    const x = (i / 16) * 1024 + rand() * 40
+    const w = 14 + rand() * 30
+    const end = 520 + rand() * 360
+    g.strokeStyle = `rgba(110, 50, 16, ${0.22 + rand() * 0.18})`
+    g.lineWidth = w
+    g.lineCap = 'round'
+    g.beginPath()
+    g.moveTo(x, 40 + rand() * 120)
+    for (let y = 120; y < end; y += 60) g.lineTo(x + Math.sin(y / 70 + i) * (18 + w * 0.6), y)
+    g.stroke()
   }
-  lamp(0xfff5eb, 2.15, -3.8, 3.4, 4.5);
-  lamp(0xd7effb, 0.92, 4, 1.25, 3);
-  lamp(0xffe7c3, 2.65, 3, 3.1, -1.7);
-  if (!hdr) return;
-  const room = new RoomEnvironment();
-  const generator = new PMREMGenerator(renderer);
+  g.filter = 'none'
+  return texture(c, renderer)
+}
+
+/** The paper sleeve, printed with the wordmark at the front (u = 0.5). */
+async function sleeveTexture(renderer) {
+  const family = "'Bricolage Grotesque Variable', 'Onest Variable', sans-serif"
   try {
-    const target = generator.fromScene(room, 0.025, 0.1, 100, { size: 64 });
-    scene.environment = target.texture;
-    scene.environmentIntensity = 0.52;
-    return target;
-  } finally {
-    generator.dispose();
-    room.dispose();
+    await document.fonts.load(`700 150px ${family}`)
+  } catch {
+    // The fallback face is fine.
   }
+  const [c, g] = canvas(2048, 512)
+  g.fillStyle = COLORS.sleeve
+  g.fillRect(0, 0, 2048, 512)
+  g.fillStyle = 'rgba(43, 26, 18, 0.05)'
+  for (let i = 0; i < 2600; i++) g.fillRect(Math.random() * 2048, Math.random() * 512, 2, 2)
+  g.strokeStyle = COLORS.tea
+  g.lineWidth = 6
+  for (const y of [34, 478]) {
+    g.beginPath()
+    g.moveTo(0, y)
+    g.lineTo(2048, y)
+    g.stroke()
+  }
+  g.textAlign = 'center'
+  g.fillStyle = COLORS.tea
+  g.font = `700 172px ${family}`
+  g.fillText('milktea', 1024, 268)
+  g.font = `600 46px ${family}`
+  g.fillStyle = '#b5541f'
+  g.fillText('SENTIMENT BENCHMARK', 1024, 352)
+  // Three pearls as a small mark on either side of the name.
+  for (const cx of [610, 1438]) {
+    g.fillStyle = COLORS.tea
+    for (const [dx, dy] of [[-22, 12], [22, 12], [0, -24]]) {
+      g.beginPath()
+      g.arc(cx + dx, 226 + dy, 17, 0, TURN)
+      g.fill()
+    }
+  }
+  return texture(c, renderer)
+}
+
+function shadowTexture(renderer) {
+  const [c, g] = canvas(256, 256)
+  const r = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+  r.addColorStop(0, 'rgba(43, 26, 18, 0.42)')
+  r.addColorStop(0.55, 'rgba(43, 26, 18, 0.14)')
+  r.addColorStop(1, 'rgba(43, 26, 18, 0)')
+  g.fillStyle = r
+  g.fillRect(0, 0, 256, 256)
+  return texture(c, renderer)
+}
+
+/** A thin glass shell. A fresnel term brightens and thickens it at grazing angles. */
+function glassMaterial() {
+  const material = new MeshPhysicalMaterial({
+    color: '#ffffff',
+    roughness: 0.04,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.04,
+    transparent: true,
+    opacity: 0.16,
+    side: DoubleSide,
+    depthWrite: false,
+    envMapIntensity: 1.4,
+  })
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      float rim = pow(1.0 - clamp(abs(normal.z), 0.0, 1.0), 2.2);
+      float band = 1.0 - smoothstep(0.02, 0.09, abs(normal.x + 0.72));
+      outgoingLight = mix(outgoingLight, vec3(1.25, 1.22, 1.12), clamp(0.55 * rim + 0.6 * band, 0.0, 1.0));
+      diffuseColor.a = min(0.9, diffuseColor.a + 0.55 * rim + 0.25 * band);
+      #include <opaque_fragment>
+      `,
+    )
+  }
+  return material
+}
+
+function lathe(points, segments = 96) {
+  return new LatheGeometry(points.map(([r, y]) => new Vector2(r, y)), segments)
+}
+
+function buildCup(renderer, sleeveMap) {
+  const disposables = []
+  const keep = x => (disposables.push(x), x)
+  const cup = new Group()
+
+  // Liquid: a solid of revolution just inside the glass, capped with foam.
+  const tea = keep(teaTexture(renderer))
+  const liquidPoints = [[0, 0.07]]
+  for (let i = 0; i <= 24; i++) {
+    const y = 0.07 + (FILL - 0.07) * (i / 24)
+    liquidPoints.push([radiusAt(y) - 0.08, y])
+  }
+  liquidPoints.push([0, FILL])
+  const liquid = new Mesh(
+    keep(lathe(liquidPoints)),
+    keep(new MeshStandardMaterial({ map: tea, roughness: 0.32, metalness: 0 })),
+  )
+  liquid.renderOrder = 1
+  cup.add(liquid)
+
+  const foam = new Mesh(
+    keep(new CircleGeometry(radiusAt(FILL) - 0.08, 64)),
+    keep(new MeshStandardMaterial({ color: COLORS.foam, roughness: 0.6 })),
+  )
+  foam.rotation.x = -Math.PI / 2
+  foam.position.y = FILL + 0.001
+  cup.add(foam)
+
+  // Pearls against the wall, three loose rows, two draw calls at most.
+  const pearls = []
+  let seed = 11
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  for (const [row, y0] of [[0, 0.2], [1, 0.42], [2, 0.64]]) {
+    const ring = radiusAt(y0) - 0.13
+    const count = Math.floor((TURN * ring) / 0.25)
+    for (let i = 0; i < count; i++) {
+      pearls.push({
+        a0: (i / count) * TURN + (row % 2) * (Math.PI / count) + (rand() - 0.5) * 0.12,
+        y0: y0 + (rand() - 0.5) * 0.05,
+        r: 0.105 + rand() * 0.02,
+        phase: rand() * TURN,
+        ring,
+      })
+    }
+  }
+  const pearlMesh = new InstancedMesh(
+    keep(new SphereGeometry(1, 24, 16)),
+    keep(
+      new MeshPhysicalMaterial({
+        color: COLORS.pearl,
+        roughness: 0.22,
+        clearcoat: 1,
+        clearcoatRoughness: 0.12,
+        sheen: 0.4,
+        sheenColor: new Color('#7a3a17'),
+      }),
+    ),
+    pearls.length,
+  )
+  pearlMesh.instanceMatrix.setUsage(DynamicDrawUsage)
+  pearlMesh.frustumCulled = false
+  pearlMesh.renderOrder = 1
+  cup.add(pearlMesh)
+
+  // Glass wall with a rolled lip and a thick base.
+  const glassPoints = [[0, 0], [BASE - 0.06, 0], [BASE, 0.05]]
+  for (let i = 1; i <= 20; i++) {
+    const y = 0.05 + (HEIGHT - 0.05) * (i / 20)
+    glassPoints.push([radiusAt(y), y])
+  }
+  const glass = new Mesh(keep(lathe(glassPoints)), keep(glassMaterial()))
+  glass.renderOrder = 3
+  cup.add(glass)
+
+  const lip = new Mesh(
+    keep(new TorusGeometry(RIM + 0.005, 0.032, 12, 96)),
+    keep(new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.15, clearcoat: 1, transparent: true, opacity: 0.75 })),
+  )
+  lip.rotation.x = Math.PI / 2
+  lip.position.y = HEIGHT
+  lip.renderOrder = 3
+  cup.add(lip)
+
+  // Sealing film, slightly milky.
+  const film = new Mesh(
+    keep(new CircleGeometry(RIM, 64)),
+    keep(
+      new MeshPhysicalMaterial({
+        color: '#fffaf2',
+        roughness: 0.25,
+        clearcoat: 0.6,
+        transparent: true,
+        opacity: 0.5,
+        depthWrite: false,
+      }),
+    ),
+  )
+  film.rotation.x = -Math.PI / 2
+  film.position.y = HEIGHT - 0.01
+  film.renderOrder = 4
+  cup.add(film)
+
+  // Paper sleeve around the middle, printed at the front.
+  const lowY = 1.0
+  const highY = 1.95
+  const sleeve = new Mesh(
+    keep(new CylinderGeometry(radiusAt(highY) + 0.014, radiusAt(lowY) + 0.014, highY - lowY, 128, 1, true, Math.PI, TURN)),
+    keep(new MeshStandardMaterial({ map: sleeveMap, roughness: 0.78 })),
+  )
+  sleeve.position.y = (lowY + highY) / 2
+  sleeve.renderOrder = 4
+  cup.add(sleeve)
+
+  // Wide boba straw through the film.
+  const straw = new Mesh(
+    keep(new CylinderGeometry(0.09, 0.09, 4.3, 32)),
+    keep(new MeshPhysicalMaterial({ color: COLORS.tea, roughness: 0.3, clearcoat: 0.8 })),
+  )
+  straw.position.set(0.24, 2.25, -0.08)
+  straw.rotation.z = MathUtils.degToRad(-13)
+  straw.rotation.x = MathUtils.degToRad(-4)
+  straw.renderOrder = 2
+  cup.add(straw)
+
+  return { cup, liquid, pearls, pearlMesh, disposables }
 }
 
 export async function mount(host) {
-  const button = host.querySelector('.rotate');
-  const stirButton = host.querySelector('.stir');
-  const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.touchAction = 'pan-y pinch-zoom';
-  canvas.style.cursor = 'grab';
-  const events = new AbortController();
-  const listen = (el, name, fn) => el.addEventListener(name, fn, { signal: events.signal });
-  const scene = new Scene();
-  let renderer, reflection, observer, visibility, frame = 0, timer = 0;
-  let closed = false, visible = true;
+  const probe = document.createElement('canvas')
+  if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('WebGL tidak tersedia')
 
-  // The poster stays in place until the first successful frame. It also
-  // handles WebGL being unavailable, a failed fetch, or a lost context.
-  function dispose() {
-    if (closed) return;
-    closed = true;
-    cancelAnimationFrame(frame);
-    clearTimeout(timer);
-    events.abort();
-    observer?.disconnect();
-    visibility?.disconnect();
-    host.classList.remove('ready');
-    button.disabled = true;
-    canvas.remove();
-    scene.traverse(node => {
-      if (!node.isMesh) return;
-      if (node.isInstancedMesh) node.dispose();
-      node.geometry.dispose();
-      node.material.dispose();
-    });
-    reflection?.dispose();
-    renderer?.dispose();
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  renderer.toneMapping = NeutralToneMapping
+  renderer.toneMappingExposure = 1.05
+  renderer.setClearColor(0x000000, 0)
+
+  // The canvas is decoration for assistive tech; the Putar 360° button carries
+  // the keyboard controls, as in the original viewer.
+  const canvasEl = renderer.domElement
+  canvasEl.setAttribute('aria-hidden', 'true')
+
+  const scene = new Scene()
+  const pmrem = new PMREMGenerator(renderer)
+  const room = new RoomEnvironment()
+  const env = pmrem.fromScene(room, 0.04).texture
+  scene.environment = env
+  scene.environmentIntensity = 0.85
+
+  scene.add(new HemisphereLight('#fff6ea', '#c98a52', 1.1))
+  const key = new DirectionalLight('#fff1de', 2.2)
+  key.position.set(-3.5, 6, 5)
+  scene.add(key)
+  const rim = new DirectionalLight('#ffd9b0', 1.4)
+  rim.position.set(4, 3, -4)
+  scene.add(rim)
+
+  const sleeveMap = await sleeveTexture(renderer)
+  const { cup, liquid, pearls, pearlMesh, disposables } = buildCup(renderer, sleeveMap)
+  disposables.push(sleeveMap)
+
+  // The cup leans a little, like it was just set down.
+  const holder = new Group()
+  holder.rotation.z = MathUtils.degToRad(-7)
+  holder.add(cup)
+  cup.position.y = -HEIGHT / 2
+  scene.add(holder)
+
+  const shadow = new Mesh(
+    new PlaneGeometry(3.4, 3.4),
+    new MeshBasicMaterial({ map: shadowTexture(renderer), transparent: true, depthWrite: false }),
+  )
+  shadow.rotation.x = -Math.PI / 2
+  shadow.position.y = -HEIGHT / 2 - 0.02
+  scene.add(shadow)
+  disposables.push(shadow.geometry, shadow.material, shadow.material.map)
+
+  const camera = new PerspectiveCamera(28, 1, 0.1, 60)
+  const target = new Vector3(0, 0.35, 0)
+
+  function fit() {
+    const { width, height } = host.getBoundingClientRect()
+    if (!width || !height) return
+    renderer.setSize(width, height, false)
+    camera.aspect = width / height
+    // Keep the whole cup and straw in frame whichever side is tighter.
+    const tall = 5.0 / 2 / Math.tan(MathUtils.degToRad(camera.fov / 2))
+    const wide = 3.0 / 2 / Math.tan(MathUtils.degToRad(camera.fov / 2)) / camera.aspect
+    const distance = Math.max(tall, wide)
+    camera.position.set(0, 1.55, distance)
+    camera.lookAt(target)
+    camera.updateProjectionMatrix()
+    draw()
   }
 
-  button.disabled = true;
-  try {
-    const options = { alpha: true, antialias: true, powerPreference: 'low-power' };
-    const context = canvas.getContext('webgl2', options);
-    if (!context) return dispose;
-    renderer = new WebGLRenderer({ canvas, context, ...options });
-    renderer.setClearColor(0, 0);
-    renderer.toneMapping = NeutralToneMapping;
-    renderer.toneMappingExposure = 1.06;
+  // Motion state ------------------------------------------------------------
+  // Yaw at which the printed sleeve faces the camera.
+  const FRONT = -0.3
+  let yaw = FRONT
+  let yawVelocity = 0
+  let swirl = 0
+  let swirlVelocity = 0
+  let stir = 0
+  let hop = 0
+  let hopVelocity = 0
+  let spin = null // { from, to, start, duration }
+  let time = 0
+  let last = performance.now()
+  let frame = 0
+  let visible = true
+  let dragging = null
 
-    const { scene: cup } = await new GLTFLoader().loadAsync('/assets/milktea.glb');
-    const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 25);
-    camera.position.z = 9;
-    // The poster uses the same elevated view. Spin about the drink's own
-    // vertical axis underneath the fixed clockwise tilt of the silhouette.
-    const roll = new Group(), pitch = new Group(), spin = new Group();
-    scene.add(roll);
-    roll.add(pitch);
-    pitch.add(spin);
-    spin.add(cup);
-    roll.rotation.z = -rad(10);
-    pitch.rotation.x = rad(10.1);
-    cup.position.y = -2.08;
-    cup.rotation.y = -rad(8);
-    if (context.isContextLost()) throw new Error('WebGL context lost');
-    listen(canvas, 'webglcontextlost', dispose);
-    // Draw the clear layers from inside out, independent of camera angle.
-    const order = { '22': 1, '08': 2, '10': 3, '09': 4, '24': 5, '11': 6, '21': 7 };
-    cup.traverse(node => {
-      if (!node.isMesh || !node.material.transparent) return;
-      node.material.depthWrite = false;
-      if (node.material.name.startsWith('08')) glass(node.material);
-      node.renderOrder = order[node.material.name.slice(0, 2)] ?? 1;
-    });
-    const animatePearls = tapioca(cup);
-    reflection = studio(scene, renderer);
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    let angle = 0, goal = 0, velocity = 0, previous = 0, stirring = 0;
-    let width = 0, height = 0, density = 0, drag = null;
-    host.prepend(canvas);
+  const matrix = new Matrix4()
+  const position = new Vector3()
+  const quaternion = new Quaternion()
+  const scale = new Vector3()
 
-    function requestFrame() {
-      clearTimeout(timer);
-      if (!closed && visible && !document.hidden && !frame) frame = requestAnimationFrame(draw);
+  function placePearls() {
+    for (let i = 0; i < pearls.length; i++) {
+      const p = pearls[i]
+      const wobble = (0.05 + 0.12 * stir) * Math.sin(time * 1.6 + p.phase)
+      const a = p.a0 + swirl * (1.15 - p.y0 * 0.5) + wobble
+      const y = p.y0 + (0.015 + 0.1 * stir) * Math.sin(time * 2.1 + p.phase * 1.7) + 0.12 * stir * (0.6 + 0.4 * Math.sin(p.phase))
+      const ring = radiusAt(y) - 0.13
+      position.set(Math.sin(a) * ring, y, Math.cos(a) * ring)
+      scale.setScalar(p.r)
+      matrix.compose(position, quaternion, scale)
+      pearlMesh.setMatrixAt(i, matrix)
     }
-
-    function draw(now) {
-      frame = 0;
-      if (closed || !visible || document.hidden || !width || !height) return;
-      const dt = previous ? limit((now - previous) / 1000, 0, .067) : 0;
-      const before = angle;
-      if (reduced.matches || drag) {
-        angle = goal;
-        velocity = 0;
-      } else {
-        // Analytic critically damped spring, stable on slow mobile GPUs.
-        const rate = 8.8, decay = Math.exp(-rate * dt);
-        const delta = angle - goal, kick = velocity + rate * delta;
-        angle = goal + (delta + kick * dt) * decay;
-        velocity = (velocity - rate * kick * dt) * decay;
-      }
-      previous = now;
-      const moving = Math.abs(goal - angle) > 0.0009 || Math.abs(velocity) > 0.006;
-      const yawChange = angle - before;
-      if (!moving && !drag) {
-        angle = goal = goal % turn;
-        velocity = 0;
-      }
-      spin.rotation.y = angle;
-      // Keep the lettering facing the viewer while the liquid circulates.
-      stirring = reduced.matches ? 0 : Math.max(0, stirring - dt);
-      const t = 1.9 - stirring;
-      const pulse = Math.sin(Math.PI * t / 1.9) ** 2;
-      const tilt = animatePearls(dt, yawChange - 4.8 * pulse * dt, reduced.matches);
-      roll.rotation.z = -rad(10) + tilt + .065 * pulse * Math.sin(t * 14);
-      pitch.rotation.x = rad(10.1) + tilt * .58 + .045 * pulse * Math.cos(t * 14);
-      try {
-        renderer.render(scene, camera);
-        if (context.isContextLost()) return dispose();
-      } catch {
-        return dispose();
-      }
-      if (!host.classList.contains('ready')) {
-        button.disabled = false;
-        host.classList.add('ready');
-      }
-      if (moving || drag || stirring > 0) requestFrame();
-      else if (!reduced.matches) timer = setTimeout(requestFrame, 36);
-    }
-
-    function resize() {
-      const w = host.clientWidth, h = host.clientHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2, 1152 / Math.max(1, w, h));
-      if (w === width && h === height && dpr === density) return;
-      width = w;
-      height = h;
-      density = dpr;
-      if (!w || !h) return;
-      const half = Math.max(2.44, 1.42 * h / w);
-      camera.top = half;
-      camera.bottom = -half;
-      camera.right = half * w / h;
-      camera.left = -camera.right;
-      camera.updateProjectionMatrix();
-      renderer.setSize(Math.round(w * dpr), Math.round(h * dpr), false);
-      requestFrame();
-    }
-
-    function rotateTo(next) {
-      if (drag) return;
-      goal = next;
-      requestFrame();
-    }
-    function revolve() {
-      const front = Math.round(angle / turn) * turn;
-      if (reduced.matches) {
-        // Discrete side and front views avoid a full-screen sweep.
-        rotateTo(Math.abs(front - angle) < 0.01 ? front + Math.PI / 2 : front);
-      } else {
-        rotateTo(front + turn);
-      }
-    }
-    listen(button, 'click', revolve);
-    listen(stirButton, 'click', () => {
-      stirring = 1.9;
-      requestFrame();
-    });
-    listen(button, 'keydown', event => {
-      if (event.altKey || event.metaKey || event.ctrlKey) return;
-      const key = event.key;
-      if (!['ArrowLeft', 'ArrowRight', 'Home'].includes(key)) return;
-      event.preventDefault();
-      const front = Math.round(angle / turn) * turn;
-      if (key === 'Home') rotateTo(front);
-      else rotateTo((Math.abs(goal - angle) > Math.PI ? angle : goal) +
-                    rad(key === 'ArrowLeft' ? -20 : 20));
-    });
-    listen(canvas, 'pointerdown', event => {
-      if (!event.isPrimary || event.button !== 0 || drag) return;
-      canvas.setPointerCapture(event.pointerId);
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: angle, moved: false };
-      canvas.style.cursor = 'grabbing';
-      goal = angle;
-      velocity = 0;
-    });
-    listen(canvas, 'pointermove', event => {
-      if (drag?.id !== event.pointerId) return;
-      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 5) drag.moved = true;
-      if (!drag.moved) return;
-      goal = drag.start + (event.clientX - drag.x) * turn / Math.max(160, width);
-      requestFrame();
-    });
-    function endDrag(event) {
-      if (drag?.id !== event.pointerId) return;
-      const tapped = event.type === 'pointerup' && !drag.moved;
-      drag = null;
-      canvas.style.cursor = 'grab';
-      if (tapped) revolve();
-      else requestFrame();
-    }
-    for (const kind of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      listen(canvas, kind, endDrag);
-    }
-    listen(reduced, 'change', requestFrame);
-    listen(document, 'visibilitychange', requestFrame);
-    if ('IntersectionObserver' in window) {
-      visibility = new IntersectionObserver(([entry]) => {
-        visible = entry.isIntersecting;
-        previous = 0;
-        requestFrame();
-      });
-      visibility.observe(host);
-    }
-    observer = new ResizeObserver(resize);
-    observer.observe(host);
-    listen(window, 'resize', resize);
-    resize();
-  } catch {
-    dispose();
+    pearlMesh.instanceMatrix.needsUpdate = true
   }
-  return dispose;
+
+  const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+
+  function step(now) {
+    const dt = Math.min(0.05, (now - last) / 1000)
+    last = now
+    const still = reduceMotion()
+    time += dt
+
+    if (spin) {
+      const t = clamp((now - spin.start) / spin.duration, 0, 1)
+      yaw = spin.from + (spin.to - spin.from) * easeInOut(t)
+      if (t === 1) spin = null
+    } else if (!dragging) {
+      yaw += yawVelocity * dt
+      yawVelocity *= Math.exp(-3.2 * dt)
+      // Idle: a slow sway back toward the printed front.
+      if (!still && Math.abs(yawVelocity) < 0.05) {
+        const rest = nearestFront() + Math.sin(time * 0.45) * 0.22
+        yaw += (rest - yaw) * (1 - Math.exp(-0.6 * dt))
+      }
+    }
+
+    swirlVelocity *= Math.exp(-1.4 * dt)
+    swirl += swirlVelocity * dt
+    stir *= Math.exp(-1.2 * dt)
+
+    // Hop: a damped spring back to rest.
+    hopVelocity += (-60 * hop - 9 * hopVelocity) * dt
+    hop += hopVelocity * dt
+
+    cup.rotation.y = yaw
+    liquid.rotation.y = swirl * 0.5
+    holder.position.y = (still ? 0 : Math.sin(time * 1.1) * 0.04) + hop
+    holder.rotation.z = MathUtils.degToRad(-7) + (still ? 0 : Math.sin(time * 0.8) * 0.012)
+    shadow.material.opacity = 1 - clamp(hop * 2.5, 0, 0.5)
+    placePearls()
+    draw()
+
+    frame = visible ? requestAnimationFrame(step) : 0
+  }
+
+  function draw() {
+    renderer.render(scene, camera)
+  }
+
+  // Under reduced motion nothing loops: every change draws once, directly.
+  function wake() {
+    if (reduceMotion()) return draw()
+    if (!frame && visible) {
+      last = performance.now()
+      frame = requestAnimationFrame(step)
+    }
+  }
+
+  function stirCup(strength = 1) {
+    if (reduceMotion()) {
+      swirl += 0.6 * strength
+      placePearls()
+      draw()
+      return
+    }
+    swirlVelocity += 5.5 * strength
+    stir = Math.min(1, stir + 0.8 * strength)
+    wake()
+  }
+
+  const nearestFront = () => FRONT + Math.round((yaw - FRONT) / TURN) * TURN
+
+  function setYaw(next) {
+    spin = null
+    yawVelocity = 0
+    yaw = next
+    cup.rotation.y = yaw
+    draw()
+  }
+
+  // One full turn back to the front. Under reduced motion it alternates
+  // between the front and a side view instead of sweeping.
+  function spinCup() {
+    const front = nearestFront()
+    if (reduceMotion()) return setYaw(Math.abs(front - yaw) < 0.01 ? front + Math.PI / 2 : front)
+    spin = { from: yaw, to: front + TURN, start: performance.now(), duration: 1300 }
+    yawVelocity = 0
+    wake()
+  }
+
+  // Input -------------------------------------------------------------------
+  function onPointerDown(event) {
+    if (dragging || !event.isPrimary || event.button > 0) return
+    dragging = { id: event.pointerId, x: event.clientX, y: event.clientY, x0: event.clientX, t: performance.now(), moved: false }
+    canvasEl.setPointerCapture(event.pointerId)
+  }
+
+  function onPointerMove(event) {
+    if (!dragging || event.pointerId !== dragging.id) return
+    if (!dragging.moved && Math.hypot(event.clientX - dragging.x0, event.clientY - dragging.y) > 5) {
+      dragging.moved = true
+      spin = null
+    }
+    if (!dragging.moved) return
+    const now = performance.now()
+    const dx = event.clientX - dragging.x
+    const delta = (dx / Math.max(200, canvasEl.clientWidth)) * Math.PI * 1.6
+    yaw += delta
+    yawVelocity = delta / Math.max(0.008, (now - dragging.t) / 1000)
+    // Turning the cup moves the tea a little, like a real one.
+    swirlVelocity -= delta * 1.4
+    dragging.x = event.clientX
+    dragging.t = now
+    if (reduceMotion()) {
+      cup.rotation.y = yaw
+      draw()
+    }
+  }
+
+  function onPointerUp(event) {
+    if (!dragging || event.pointerId !== dragging.id) return
+    const tapped = event.type === 'pointerup' && !dragging.moved
+    if (performance.now() - dragging.t > 80) yawVelocity = 0
+    yawVelocity = clamp(yawVelocity, -9, 9)
+    dragging = null
+    // A tap without dragging turns the cup once, like the button.
+    if (tapped) spinCup()
+    else wake()
+  }
+
+  // On the Putar 360° button: arrows turn 20°, Home returns to the front.
+  // Keyboard turns are immediate: no easing on repeated key presses.
+  function onKeyDown(event) {
+    if (event.altKey || event.metaKey || event.ctrlKey) return
+    if (event.key === 'Home') {
+      event.preventDefault()
+      return setYaw(nearestFront())
+    }
+    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+    if (!direction) return
+    event.preventDefault()
+    setYaw(yaw + direction * MathUtils.degToRad(20))
+  }
+
+  function onPredicted(event) {
+    if (!event.detail) return
+    stirCup(0.75)
+    if (!reduceMotion()) {
+      hopVelocity += 2.6
+      wake()
+    }
+  }
+
+  const stirButton = host.querySelector('.stir')
+  const rotateButton = host.querySelector('.rotate')
+  const onStir = () => stirCup(1)
+
+  canvasEl.addEventListener('pointerdown', onPointerDown)
+  canvasEl.addEventListener('pointermove', onPointerMove)
+  canvasEl.addEventListener('pointerup', onPointerUp)
+  canvasEl.addEventListener('pointercancel', onPointerUp)
+  canvasEl.addEventListener('lostpointercapture', onPointerUp)
+  rotateButton?.addEventListener('keydown', onKeyDown)
+  stirButton?.addEventListener('click', onStir)
+  rotateButton?.addEventListener('click', spinCup)
+  window.addEventListener(PREDICTED, onPredicted)
+
+  // Draw only while the cup is on screen and the tab is visible.
+  const io = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting && !document.hidden
+    if (visible) wake()
+  })
+  const onVisibility = () => {
+    visible = !document.hidden
+    if (visible) wake()
+  }
+  document.addEventListener('visibilitychange', onVisibility)
+
+  host.insertBefore(canvasEl, host.querySelector('.cup__tags'))
+  const ro = new ResizeObserver(fit)
+  ro.observe(host)
+  fit()
+  placePearls()
+  draw()
+  io.observe(host)
+  host.classList.add('ready')
+  wake()
+
+  return () => {
+    cancelAnimationFrame(frame)
+    frame = 0
+    visible = false
+    io.disconnect()
+    ro.disconnect()
+    document.removeEventListener('visibilitychange', onVisibility)
+    window.removeEventListener(PREDICTED, onPredicted)
+    stirButton?.removeEventListener('click', onStir)
+    rotateButton?.removeEventListener('click', spinCup)
+    rotateButton?.removeEventListener('keydown', onKeyDown)
+    host.classList.remove('ready')
+    disposables.forEach(d => d.dispose())
+    env.dispose()
+    pmrem.dispose()
+    room.dispose?.()
+    renderer.dispose()
+    canvasEl.remove()
+  }
 }

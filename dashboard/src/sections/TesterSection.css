@@ -1,41 +1,126 @@
-.tester {
+/* Hero ------------------------------------------------------------------- */
+
+.hero {
+  position: relative;
+  background: var(--hero);
+  padding-block: var(--space-12) var(--space-16);
+}
+
+.hero__grid {
   display: grid;
-  gap: var(--space-8);
-  padding-block: var(--space-12) var(--space-12);
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: var(--space-10);
+  /* Top-aligned, so the cup stays put when results lengthen the form. */
+  align-items: start;
 }
 
-.tester__intro {
+.hero__copy {
   display: grid;
-  gap: var(--space-3);
-  max-width: 640px;
+  gap: var(--space-5);
+  align-content: start;
 }
 
-.tester h1 {
-  font-size: clamp(var(--text-xl), 4vw, var(--text-2xl));
-  letter-spacing: -0.03em;
+.hero__title {
+  font-size: var(--text-2xl);
+  max-width: 11ch;
 }
 
-.tester__lede {
+/* The key word wears brown sugar, with a hand-drawn stroke underneath. */
+.hero__key {
+  position: relative;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.hero__key::after {
+  content: '';
+  position: absolute;
+  left: 2%;
+  right: 6%;
+  bottom: -0.06em;
+  height: 0.16em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M3 9c40-6 92-8 194-3' fill='none' stroke='%23e9a764' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E")
+    no-repeat center / 100% 100%;
+  transform-origin: left center;
+}
+
+.hero__lede {
+  max-width: 46ch;
   font-size: var(--text-md);
   color: var(--ink-2);
 }
 
-.tester__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--space-4);
-  align-items: stretch;
+.hero__card {
+  margin-top: var(--space-2);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  border: 1px solid rgb(43 26 18 / 0.08);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 
-.tester__form {
-  padding: var(--space-6);
-}
-
-.tester__visual {
+.hero__stage {
   position: relative;
-  min-height: 360px;
-  overflow: hidden;
-  background: var(--surface-sunken);
+  aspect-ratio: 1 / 1.02;
+  min-height: 420px;
+  max-height: 600px;
+  margin-top: var(--space-6);
+}
+
+/* Syrup edge: the hero colour runs into the canvas below. */
+.hero__drip {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 100%;
+  height: clamp(36px, 5vw, 72px);
+  fill: var(--hero);
+  pointer-events: none;
+}
+
+/* One entrance, once: copy rises in order, the cup settles last. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero__title,
+  .hero__lede,
+  .hero__card,
+  .hero__stage {
+    animation: hero-in 560ms var(--ease-out) backwards;
+  }
+  .hero__lede {
+    animation-delay: 60ms;
+  }
+  .hero__card {
+    animation-delay: 130ms;
+  }
+  .hero__stage {
+    animation-name: stage-in;
+    animation-duration: 720ms;
+    animation-delay: 160ms;
+  }
+  .hero__key::after {
+    animation: stroke-in 520ms var(--ease-out) 380ms backwards;
+  }
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+
+@keyframes stroke-in {
+  from {
+    transform: scaleX(0.1);
+    opacity: 0;
+  }
 }
 
 /* Review form ------------------------------------------------------------- */
@@ -65,6 +150,16 @@
   margin-right: calc(-1 * var(--space-2));
 }
 
+/* "Contoh lain" turns its arrows once per press. */
+.review__label-row .btn svg {
+  transition: transform 420ms var(--ease-out);
+}
+
+.review__label-row .btn:active:not(:disabled) svg {
+  transform: rotate(-90deg);
+  transition-duration: 120ms;
+}
+
 .review__actions {
   display: flex;
   align-items: flex-end;
@@ -73,13 +168,13 @@
 
 .review__engine {
   flex: 1 1 auto;
-  max-width: 280px;
+  max-width: 300px;
 }
 
 .review__go {
-  height: 40px;
+  height: 44px;
   margin-left: auto;
-  padding-inline: var(--space-5);
+  padding-inline: var(--space-6);
 }
 
 .review__note {
@@ -112,7 +207,7 @@
 .review__output {
   min-height: 72px;
   padding-top: var(--space-5);
-  border-top: 1px solid var(--line);
+  border-top: 1px dashed var(--line-strong);
 }
 
 .review__hint {
@@ -145,7 +240,7 @@
   border: 2px solid var(--line-strong);
   border-top-color: var(--accent);
   border-radius: 50%;
-  animation: spin 0.7s linear infinite;
+  animation: spin 0.6s linear infinite;
 }
 
 @keyframes spin {
@@ -158,7 +253,7 @@
 
 .result {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .result__head {
@@ -167,6 +262,13 @@
   align-items: baseline;
   gap: 0 var(--space-2);
   font-size: var(--text-md);
+}
+
+.result__count {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--accent);
 }
 
 .result__model {
@@ -189,24 +291,31 @@
 .result__item {
   display: grid;
   gap: 2px;
-  padding: var(--space-3);
-  border: 1px solid var(--line);
+  padding: 10px var(--space-3);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
-  /* Light stagger on arrival; transform and opacity only. */
-  animation: rise var(--duration-base) var(--ease-out) both;
-  animation-delay: calc(var(--i) * 30ms);
+  background: var(--state-tint);
 }
 
-@keyframes rise {
+/* Verdicts arrive like a pour: rise, sharpen, in reading order. */
+@media (prefers-reduced-motion: no-preference) {
+  .result__item {
+    animation: verdict-in 320ms var(--ease-out) backwards;
+    animation-delay: calc(var(--i) * 45ms);
+  }
+}
+
+@keyframes verdict-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(8px) scale(0.98);
+    filter: blur(4px);
   }
 }
 
 .result__item dt {
   font-size: var(--text-xs);
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 
 .result__item dd {
@@ -226,19 +335,24 @@
 
 .state-POSITIF {
   --state-color: var(--state-positive);
+  --state-tint: #e6f2ea;
 }
 .state-NEGATIF {
   --state-color: var(--state-negative);
+  --state-tint: #fbe8e3;
 }
 .state-NETRAL {
   --state-color: var(--state-neutral);
+  --state-tint: #f0ebe5;
 }
 .state-CAMPURAN {
   --state-color: var(--state-mixed);
+  --state-tint: #f8eedb;
 }
 .state-TIDAK_DISEBUT {
   --state-color: var(--ink-3);
-  background: var(--canvas);
+  --state-tint: transparent;
+  border-color: var(--line-strong);
   border-style: dashed;
 }
 .state-TIDAK_DISEBUT dd {
@@ -254,6 +368,29 @@
 .cup {
   position: absolute;
   inset: 0;
+  touch-action: pan-y;
+}
+
+/* The brown-sugar disc and its orbit line sit behind the glass. */
+.cup__backdrop {
+  position: absolute;
+  inset: 9% 7% 13%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, rgb(255 255 255 / 0.35), transparent 46%),
+    var(--disc);
+}
+
+.cup__orbit {
+  position: absolute;
+  inset: 2% 0 6%;
+  width: 100%;
+  height: 92%;
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  pointer-events: none;
 }
 
 .cup canvas,
@@ -265,62 +402,153 @@
   height: 100%;
 }
 
-.cup__poster {
-  object-fit: contain;
-  transform: rotate(10deg);
-  pointer-events: none;
+.cup canvas {
+  cursor: grab;
+  outline: none;
+}
+
+.cup canvas:active {
+  cursor: grabbing;
+}
+
+.cup canvas:focus-visible {
+  border-radius: var(--radius-xl);
+  box-shadow: var(--focus-ring);
 }
 
 .cup__drawing {
-  padding: 18%;
-  transform: rotate(10deg);
+  padding: 20%;
+  transform: rotate(8deg);
 }
 
 /* scene.js adds .ready after the first rendered frame. */
 .cup canvas {
   opacity: 0;
-  transition: opacity var(--duration-slow) var(--ease-out);
+  transition: opacity 420ms var(--ease-out);
 }
 
 .cup.ready canvas {
   opacity: 1;
 }
 
-.cup.ready .cup__poster,
 .cup.ready .cup__drawing {
-  display: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+/* Aspect tags float beside the glass after each analysis. */
+.cup__tags {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.cup__tag {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--state-color);
+  white-space: nowrap;
+}
+
+.cup__tag i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--state-color);
+}
+
+.cup__tag:nth-child(1) {
+  left: 2%;
+  top: 30%;
+}
+.cup__tag:nth-child(2) {
+  right: 0;
+  top: 46%;
+}
+.cup__tag:nth-child(3) {
+  left: 6%;
+  top: 62%;
+}
+.cup__tag:nth-child(4) {
+  right: 4%;
+  top: 20%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cup__tag {
+    animation: tag-in 420ms var(--ease-out) backwards;
+    animation-delay: calc(160ms + var(--i) * 70ms);
+  }
+}
+
+@keyframes tag-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
 }
 
 .cup__controls {
   position: absolute;
-  inset: auto var(--space-4) var(--space-4);
-  display: none;
+  inset: auto 0 2%;
+  display: flex;
   justify-content: center;
   gap: var(--space-2);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 300ms ease,
+    visibility 0s 300ms;
 }
 
 .cup.ready .cup__controls {
-  display: flex;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 300ms ease 200ms;
+}
+
+.cup__controls .btn {
+  background: rgb(255 255 255 / 0.85);
+  border-color: rgb(43 26 18 / 0.1);
+  box-shadow: 0 4px 14px -6px rgb(43 26 18 / 0.3);
 }
 
 /* Responsive --------------------------------------------------------------- */
 
-@media (max-width: 860px) {
-  .tester__grid {
+@media (max-width: 960px) {
+  .hero__grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
   }
-  .tester__visual {
-    min-height: 300px;
-    aspect-ratio: 4 / 3;
+  .hero__title {
+    max-width: none;
+  }
+  .hero__stage {
+    min-height: 0;
+    width: min(100%, 440px);
+    margin-inline: auto;
+    aspect-ratio: 1 / 0.92;
   }
 }
 
 @media (max-width: 560px) {
-  .tester {
-    padding-block: var(--space-8);
+  .hero {
+    padding-block: var(--space-6) var(--space-12);
   }
-  .tester__form {
+  .hero__card {
     padding: var(--space-4);
+    border-radius: var(--radius-lg);
   }
   .review__actions {
     flex-wrap: wrap;
@@ -335,14 +563,18 @@
   .result__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .cup__tag {
+    font-size: var(--text-xs);
+    padding: 5px 10px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .result__item,
   .spinner {
-    animation: none;
+    animation-duration: 1.6s;
   }
-  .cup canvas {
+  .cup canvas,
+  .cup__controls {
     transition: none;
   }
 }

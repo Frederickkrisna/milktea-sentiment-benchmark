@@ -3,6 +3,7 @@ import { Icon } from '../components/Icon'
 import { EXAMPLES, MAX_REVIEW_LENGTH } from '../lib/domain'
 import type { Prediction, Results } from '../lib/types'
 import { busyMessage, errorMessage, predict } from './predict'
+import { PREDICTED } from './events'
 import { ResultCard } from './ResultCard'
 
 type Answer =
@@ -47,6 +48,7 @@ export function ReviewForm({ engines, db }: Props) {
   function clearPrediction() {
     setConsent(false)
     setAnswer({ kind: 'idle' })
+    window.dispatchEvent(new CustomEvent(PREDICTED, { detail: null }))
   }
 
   function nextExample() {
@@ -76,7 +78,10 @@ export function ReviewForm({ engines, db }: Props) {
     setBusy(true)
     setAnswer({ kind: 'message', tone: 'info', text: busyMessage(setting) })
     try {
-      setAnswer({ kind: 'result', result: await predict(setting, trimmed, db) })
+      const result = await predict(setting, trimmed, db)
+      setAnswer({ kind: 'result', result })
+      // The cup beside the form stirs and shows the mentioned aspects.
+      window.dispatchEvent(new CustomEvent(PREDICTED, { detail: result }))
     } catch (error) {
       setAnswer({ kind: 'message', tone: 'error', text: errorMessage(error) })
     } finally {

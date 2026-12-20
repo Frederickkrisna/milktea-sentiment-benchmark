@@ -67,7 +67,7 @@ Setelah deployment, GET /api/infer memeriksa kelengkapan konfigurasi. Lakukan pu
 
 - Buka halaman utama dan uji kalimat “Tehnya enak, tetapi pelayanannya lambat.” Pastikan enam aspek muncul dan halaman perbandingan memuat sebelas model. Pada mode M02, periksa bahwa teks masukan tidak dikirim dalam permintaan.
 - Buka `/api/results`. Respons yang sesuai berstatus 200, berisi 11 baris `summary` dan 66 baris `aspects`. Nilai `source = supabase` memastikan pembacaan basis data berhasil. Nilai `bundled` berarti aplikasi menyajikan salinan bawaan, termasuk ketika permintaan ke Supabase gagal, melebihi 3,5 detik, atau mengembalikan data yang tidak sesuai. Periksa alamat, kunci, RLS, dan isi baris bila mengharapkan data Supabase. Cache bersama untuk respons Supabase berlaku hingga 60 detik.
-- Bila halaman terbuka tetapi API menghasilkan 404, periksa ulang direktori akar dan keberadaan `api/results.js`. Bila grafik, prediksi, atau gelas 3D tidak muncul, periksa log build Vercel serta respons untuk bundel di `/app/`, `/svm.mjs`, `/assets/svm.json`, dan `/assets/milktea.glb`. Berkas tersebut harus berasal dari situs yang sama.
+- Bila halaman terbuka tetapi API menghasilkan 404, periksa ulang direktori akar dan keberadaan `api/results.js`. Bila grafik, prediksi, atau gelas 3D tidak muncul, periksa log build Vercel serta respons untuk bundel di `/app/`, `/svm.mjs`, dan `/assets/svm.json`. Berkas tersebut harus berasal dari situs yang sama.
 - Bila versi baru bermasalah, pilih deployment terakhir yang sudah diperiksa di Vercel. Pemulihan situs tidak mengubah isi Supabase. Untuk mengembalikan angka sebelumnya, gunakan salinan CSV agregat yang sesuai dan ulangi pengisian pada proyek yang benar.
 
 ## Dokumentasi resmi

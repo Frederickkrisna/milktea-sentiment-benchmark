@@ -7,10 +7,10 @@ export function ResultCard({ result }: { result: Prediction }) {
   const count = Object.values(result.predictions).filter(v => v !== LABELS[0]).length
   return (
     <div className="result">
-      <h3 className="result__head">
-        <span className="mono">{count}</span> aspek terdeteksi
+      <h2 className="result__head">
+        <span className="result__count">{count}</span> aspek terdeteksi
         <span className="result__model">{result.model}</span>
-      </h3>
+      </h2>
       <dl className="result__grid">
         {ASPECTS.map((a, i) => {
           const v = result.predictions[a]

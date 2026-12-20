@@ -28,7 +28,7 @@ export function BenchmarkSection({ state, request, onRequest }: Props) {
     <section id="analisis" className="benchmark page" aria-labelledby="benchmark-title">
       <div className="benchmark__head">
         <div>
-          <h2 id="benchmark-title">Bandingkan 11 model</h2>
+          <h2 id="benchmark-title" className="display">Bandingkan 11 model</h2>
           <p className={'benchmark__cohort' + (state.status === 'error' ? ' is-error' : '')} role="status">
             {state.status === 'error' && <Icon name="alert" />}
             {cohort}

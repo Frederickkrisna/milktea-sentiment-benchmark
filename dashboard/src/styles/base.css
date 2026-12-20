@@ -21,7 +21,6 @@ body {
   background: var(--canvas);
   color: var(--ink);
   font: 400 var(--text-base) / var(--leading-body) var(--font-sans);
-  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -40,7 +39,7 @@ h1,
 h2,
 h3 {
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   line-height: var(--leading-tight);
   text-wrap: balance;
 }
@@ -80,8 +79,21 @@ button:disabled {
 }
 
 ::selection {
-  background: var(--accent-soft);
+  background: var(--disc);
   color: var(--ink);
+}
+
+html {
+  caret-color: var(--accent);
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variation-settings: 'wdth' 100;
+  letter-spacing: -0.035em;
+  line-height: var(--leading-tight);
 }
 
 .visually-hidden {
@@ -108,7 +120,12 @@ button:disabled {
   font-feature-settings: 'zero' 1;
 }
 
-.tnum {
+/* Tabular figures only where numbers line up in columns; in names like
+   "M11" they would open a gap between the ones. */
+.tnum,
+.data-table td,
+.tile dd,
+.matrix__cell {
   font-variant-numeric: tabular-nums;
 }
 
@@ -128,7 +145,7 @@ button:disabled {
   z-index: 100;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--ink);
+  background: var(--primary);
   color: var(--ink-inverse);
   font-size: var(--text-sm);
   font-weight: 500;

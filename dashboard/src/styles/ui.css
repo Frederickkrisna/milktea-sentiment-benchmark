@@ -5,10 +5,10 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  height: 36px;
+  height: 40px;
   padding-inline: var(--space-4);
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   font-size: var(--text-base);
   font-weight: 500;
   line-height: 1;
@@ -16,7 +16,10 @@
   user-select: none;
   transition:
     transform var(--duration-fast) var(--ease-out),
-    opacity var(--duration-fast) var(--ease-out);
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    opacity var(--duration-fast) ease;
 }
 
 /* Press feedback: a small, fast scale. Skipped on disabled buttons. */
@@ -35,21 +38,14 @@
 }
 
 .btn-primary {
-  background: var(--accent);
+  background: var(--primary);
   color: var(--ink-inverse);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.12) inset, 0 6px 16px -8px rgb(43 26 18 / 0.6);
 }
 
-@media (hover: hover) {
-  .btn-primary:hover:not(:disabled) {
-    background: var(--accent-strong);
-  }
-  .btn-secondary:hover:not(:disabled) {
-    border-color: var(--ink-3);
-  }
-  .btn-ghost:hover:not(:disabled) {
-    background: var(--surface-sunken);
-    color: var(--ink);
-  }
+/* The arrow nudges forward on hover, as if pointing at the result. */
+.btn-primary svg {
+  transition: transform var(--duration-base) var(--ease-out);
 }
 
 .btn-secondary {
@@ -63,8 +59,24 @@
   color: var(--ink-2);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) {
+    background: var(--primary-strong);
+  }
+  .btn-primary:hover:not(:disabled) svg {
+    transform: translateX(3px);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--ink-3);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: rgb(43 26 18 / 0.06);
+    color: var(--ink);
+  }
+}
+
 .btn-sm {
-  height: 30px;
+  height: 32px;
   padding-inline: var(--space-3);
   font-size: var(--text-sm);
 }
@@ -96,25 +108,34 @@
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 }
 
 .select {
-  height: 36px;
-  padding: 0 32px 0 var(--space-3);
+  height: 40px;
+  padding: 0 34px 0 var(--space-3);
   appearance: none;
   font-size: var(--text-base);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236b6b74' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236f5b4c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 10px center;
+  background-position: right 12px center;
   background-size: 16px;
   cursor: pointer;
   text-overflow: ellipsis;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .select:hover:not(:disabled) {
+    border-color: var(--ink-3);
+  }
+}
+
 .textarea {
   display: block;
   min-height: 112px;
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   resize: vertical;
   font-size: var(--text-md);
   line-height: var(--leading-body);

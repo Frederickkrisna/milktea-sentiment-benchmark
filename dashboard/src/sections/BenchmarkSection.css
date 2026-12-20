@@ -1,9 +1,8 @@
 .benchmark {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
-  padding-top: var(--space-10);
-  /* Divider aligned to the content column, not the padded box. */
-  background: linear-gradient(var(--line), var(--line)) top center / calc(100% - 2 * var(--page-gutter)) 1px no-repeat;
+  padding-top: calc(var(--space-20) + var(--space-4));
 }
 
 .benchmark__head {
@@ -15,7 +14,7 @@
 }
 
 .benchmark h2 {
-  font-size: var(--text-xl);
+  font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.25rem);
 }
 
 .benchmark__cohort {
@@ -40,7 +39,7 @@
 .benchmark__skeleton {
   height: 560px;
   border-radius: var(--radius-lg);
-  background: var(--surface-sunken);
+  background: var(--hero);
   animation: pulse 1.4s var(--ease-in-out) infinite alternate;
 }
 

@@ -36,5 +36,7 @@ Ruang analisis dan gelas 3D dimuat terpisah sehingga bundel awal tetap kecil.
 
 - Komponen memakai token di `src/styles/tokens.css`, bukan nilai warna atau jarak langsung.
 - Warna seri grafik dipakai dalam urutan tetap dan sudah diperiksa untuk buta warna. Warna sentimen selalu disertai label teks.
+- Palet bertema teh susu gula aren: krem teh susu untuk hero, cokelat teh untuk tombol utama, dan oranye gula aren khusus untuk pilihan aktif. Judul memakai Bricolage Grotesque, teks memakai Onest.
+- Gerak memakai kurva `--ease-out`, di bawah 300 ms untuk interaksi, dan berhenti total saat pengguna memilih pengurangan gerak.
 - Gerak memakai `transform` dan `opacity` dengan durasi di bawah 300 ms, dan dimatikan saat pengguna memilih pengurangan gerak.
 - Teks antarmuka dan pesan galat memakai Bahasa Indonesia yang sama dengan versi asli.
